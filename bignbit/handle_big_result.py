@@ -111,7 +111,8 @@ class CMA(Process):
             cma_file_list = []
             for ref in harmony_job_refs:
                 if ref == {} or ref is None:
-                    # Skip harmony jobs that failed with HarmonyJobNoDataError, the pass state
+                    # Skip harmony jobs that failed with HarmonyJobNoDataError, or were not submitted because
+                    # the granule is outside of the request's scale extent (the workflow's pass states)
                     continue
                 file_sublist = process_harmony_results(ref, cmr_environment)
                 cma_file_list.extend(file_sublist)
