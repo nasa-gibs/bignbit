@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - [GITC-9876](https://bugs.earthdata.nasa.gov/browse/GITC-9876): `submit_harmony_job` no longer submits a Harmony job when the request has a `scale_extent` (as polar EPSG:3413 and EPSG:3031 requests do) and the granule's UMM-G spatial extent lies entirely outside of it. The workflow skips the job status check for those projections, as it does for jobs that return no data. Add a `NISAR_L2_GCOV_BETA_V1` regression test case near the south pole, which should produce no EPSG:3413 image
 ### Changed
+- Changed retry and timeout logic for submit harmony job lambda to mitigate Sandbox.Timedout errors.
 ### Deprecated
 ### Removed
 ### Fixed

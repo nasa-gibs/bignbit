@@ -354,6 +354,13 @@
                         "BackoffRate": 2,
                         "IntervalSeconds": 2,
                         "MaxAttempts": 2
+                      },
+                      {
+                        "ErrorEquals": ["Sandbox.Timedout"],
+                        "IntervalSeconds": 10,
+                        "MaxAttempts": 3,
+                        "BackoffRate": 2,
+                        "JitterStrategy": "FULL"
                       }
                     ],
                     "Next":"Harmony Job Submitted?"
