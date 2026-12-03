@@ -63,6 +63,11 @@ module "bignbit_module" {
   })
   lambda_container_image_uri = var.lambda_container_image_uri
 
+  harmony_job_status_interval_seconds  = var.harmony_job_status_interval_seconds
+  harmony_job_status_max_attempts      = var.harmony_job_status_max_attempts
+  harmony_job_status_backoff_rate      = var.harmony_job_status_backoff_rate
+  harmony_job_status_max_delay_seconds = var.harmony_job_status_max_delay_seconds
+
   lambda_timeouts = {
     "get_dataset_configuration" = 30
     "get_granule_umm_json" = 30

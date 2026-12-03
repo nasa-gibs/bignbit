@@ -1,0 +1,57 @@
+{
+    "version": "1.5.1",
+    "duplicationid": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29_2026176_EPSG:3031!G1283005027-ASF",
+    "collection": "NISAR_L2_GCOV_BETA_V1_none_S",
+    "submissionTime": "2026-12-02T20:37:19.611Z",
+    "identifier": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29_2026176_EPSG:3031!G1283005027-ASF",
+    "product": {
+        "name": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29_2026176_EPSG:3031!G1283005027-ASF",
+        "dataVersion": "1.5",
+        "files": [
+            {
+                "fileName": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.png",
+                "bucket": "gitc-sandbox-bignbit-staging",
+                "key": "bignbit-harmony-output/nisar_l2_gcov_beta_v1/20261202/9cdb91a2-05bf-4a66-9635-75168d210765/13388901/rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.png",
+                "checksum": "9e0760f3368ffe056fe4b1bdd8dcb70a",
+                "checksumType": "MD5",
+                "output_crs": "EPSG:3031",
+                "type": "browse",
+                "subtype": "png",
+                "variable": "none",
+                "dataday": "2026176",
+                "uri": "s3://gitc-sandbox-bignbit-staging/bignbit-harmony-output/nisar_l2_gcov_beta_v1/20261202/9cdb91a2-05bf-4a66-9635-75168d210765/13388901/rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.png",
+                "name": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.png"
+            },
+            {
+                "fileName": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.xml",
+                "bucket": "gitc-sandbox-bignbit-staging",
+                "key": "bignbit-harmony-output/nisar_l2_gcov_beta_v1/20261202/9cdb91a2-05bf-4a66-9635-75168d210765/13388901/rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.xml",
+                "checksum": "1aaec9f46d1a40fcbba4735ab9b662df5424095795bc35065a7a393db38ca2592ca64762c04e83c7c2ee7a9d1153f98a77c88448cb67c08f2f2f7b2e24c509f8",
+                "checksumType": "SHA512",
+                "output_crs": "EPSG:3031",
+                "type": "metadata",
+                "subtype": "ImageMetadata-v1.2",
+                "variable": "none",
+                "dataday": "2026176",
+                "size": 335,
+                "uri": "s3://gitc-sandbox-bignbit-staging/bignbit-harmony-output/nisar_l2_gcov_beta_v1/20261202/9cdb91a2-05bf-4a66-9635-75168d210765/13388901/rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.xml",
+                "name": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.xml"
+            },
+            {
+                "fileName": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.pgw",
+                "bucket": "gitc-sandbox-bignbit-staging",
+                "key": "bignbit-harmony-output/nisar_l2_gcov_beta_v1/20261202/9cdb91a2-05bf-4a66-9635-75168d210765/13388901/rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.pgw",
+                "checksum": "3536b75ade2f8bdb1b5009e16551e31d",
+                "checksumType": "MD5",
+                "output_crs": "EPSG:3031",
+                "type": "metadata",
+                "subtype": "world file",
+                "variable": "none",
+                "dataday": "2026176",
+                "uri": "s3://gitc-sandbox-bignbit-staging/bignbit-harmony-output/nisar_l2_gcov_beta_v1/20261202/9cdb91a2-05bf-4a66-9635-75168d210765/13388901/rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.pgw",
+                "name": "rgb_489244c1bd37562e09f9118f182be1d25fac75966b22c0035486a186cd52be10_A.r28c29.pgw"
+            }
+        ]
+    },
+    "provider": "ASF"
+}

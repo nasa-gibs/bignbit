@@ -403,7 +403,33 @@
                         "MaxAttempts": 2
                       }
                     ],
-                    "Next":"Get Harmony Job Status"
+                    "Next":"Harmony Job Submitted?"
+                  },
+                  "Harmony Job Submitted?":{
+                    "Type":"Choice",
+                    "Choices":[
+                      {
+                        "And":[
+                          {
+                            "Variable":"$.payload.harmony_job",
+                            "IsPresent":true
+                          },
+                          {
+                            "Variable":"$.payload.harmony_job",
+                            "IsNull":true
+                          }
+                        ],
+                        "Comment":"If no Harmony job was submitted because the granule is outside of the request's scale extent",
+                        "Next":"Handle Outside Scale Extent Result"
+                      }
+                    ],
+                    "Default":"Get Harmony Job Status"
+                  },
+                  "Handle Outside Scale Extent Result":{
+                    "Type":"Pass",
+                    "Comment":"Handles cases where the granule is outside of the Harmony request's scale extent, so no image is produced",
+                    "Result":{},
+                    "End":true
                   },
                   "Get Harmony Job Status":{
                     "Type":"Task",

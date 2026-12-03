@@ -243,6 +243,13 @@ can be set via configuration. **Each variable** configured for imaging will resu
 
 See `bignbit.submit_harmony_job.generate_harmony_request` for details on how the Harmony request is constructed.
 
+When a request has a scale extent (every EPSG:3413 and EPSG:3031 request does, from `scaleExtentPolar` or the GIBS
+default), the granule's UMM-G spatial extent is projected into the output CRS and compared with it first. If the
+granule lies entirely outside of the scale extent, the image would be empty, so no Harmony job is submitted for that
+variable and projection. For example, a granule near the south pole only produces an EPSG:3031 image. The check is
+conservative: the job is submitted whenever an overlap can not be ruled out, such as for granules without a spatial
+extent or whose geometry encircles a pole.
+
 ### Harmony status check policy
 
 The frequency of checking the Harmony job status is controlled by the `harmony_job_status_*` parameters in the module inputs.
