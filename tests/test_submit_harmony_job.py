@@ -1,11 +1,48 @@
 """Unit tests for submit_harmony_job module"""
 import datetime
+import json
+import pathlib
 from unittest.mock import Mock, patch
 
 import pytest
 from harmony import Collection, Request
 
-from bignbit.submit_harmony_job import submit_harmony_job, generate_harmony_request
+from bignbit.submit_harmony_job import (
+    DEFAULT_SCALE_EXTENT_POLAR,
+    granule_intersects_scale_extent,
+    submit_harmony_job,
+    generate_harmony_request,
+)
+
+# UMM-G of NISAR_L2_GCOV_BETA_V1 granule
+# NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001 (UAT), whose
+# GPolygon lies near the south pole
+NISAR_SOUTH_POLE_UMM_G = json.loads(
+    pathlib.Path(__file__).parent.joinpath('data', 'nisar_gcov_south_pole_umm_g.json').read_text(encoding='utf-8'))
+
+
+def _umm_geometry(**geometry):
+    """Build a minimal UMM-G record with the given HorizontalSpatialDomain Geometry"""
+    return {'SpatialExtent': {'HorizontalSpatialDomain': {'Geometry': geometry}}}
+
+
+def _bounding_rectangle(west, south, east, north):
+    """Build a minimal UMM-G record with a single bounding rectangle"""
+    return _umm_geometry(BoundingRectangles=[{
+        'WestBoundingCoordinate': west,
+        'SouthBoundingCoordinate': south,
+        'EastBoundingCoordinate': east,
+        'NorthBoundingCoordinate': north,
+    }])
+
+
+def _umm_points(points):
+    """Convert (longitude, latitude) tuples to UMM-G points"""
+    return [{'Longitude': lon, 'Latitude': lat} for lon, lat in points]
+
+
+# Bounding rectangle over northern England
+ENGLAND_UMM_G = _bounding_rectangle(-1.5764115398911676, 53.16576937966237, 0.13775556312331405, 54.1833287538677)
 
 
 class TestSubmitHarmonyJob:
@@ -118,6 +155,196 @@ class TestSubmitHarmonyJob:
                 'bucket', 'path'
             )
 
+    @patch('bignbit.submit_harmony_job.utils.get_harmony_client')
+    def test_submit_harmony_job_skips_granule_outside_scale_extent(self, mock_get_client):
+        """Test that no job is submitted when the granule lies outside of the polar scale extent"""
+        result = submit_harmony_job(
+            'UAT', 'C1234567890-ASF', 'NISAR_L2_GCOV_BETA_V1', 'G1283005027-ASF',
+            'test_granule', 'HHHH', 1024, 1024, 'EPSG:3413', {'config': {'format': 'image/png'}},
+            'bucket', 'path', granule_umm_json=NISAR_SOUTH_POLE_UMM_G
+        )
+
+        assert result is None
+        mock_get_client.assert_not_called()
+
+    @patch('bignbit.submit_harmony_job.utils.get_harmony_client')
+    def test_submit_harmony_job_submits_granule_inside_scale_extent(self, mock_get_client):
+        """Test that a job is submitted when the granule lies inside the polar scale extent"""
+        mock_client = Mock()
+        mock_get_client.return_value = mock_client
+
+        result = submit_harmony_job(
+            'UAT', 'C1234567890-ASF', 'NISAR_L2_GCOV_BETA_V1', 'G1283005027-ASF',
+            'test_granule', 'HHHH', 1024, 1024, 'EPSG:3031', {'config': {'format': 'image/png'}},
+            'bucket', 'path', granule_umm_json=NISAR_SOUTH_POLE_UMM_G
+        )
+
+        mock_client.submit.assert_called_once()
+        assert result['job'] == mock_client.submit.return_value
+        assert result['output_crs'] == 'EPSG:3031'
+
+    @patch('bignbit.submit_harmony_job.utils.get_harmony_client')
+    def test_submit_harmony_job_without_scale_extent_ignores_spatial_extent(self, mock_get_client):
+        """Test that the spatial extent is not checked for requests without a scale extent"""
+        mock_client = Mock()
+        mock_get_client.return_value = mock_client
+
+        result = submit_harmony_job(
+            'UAT', 'C1234567890-POCLOUD', 'test_collection', 'G1234567890-POCLOUD',
+            'test_granule', 'variable', 1024, 512, 'EPSG:4326', {'config': {'format': 'image/png'}},
+            'bucket', 'path', granule_umm_json=NISAR_SOUTH_POLE_UMM_G
+        )
+
+        mock_client.submit.assert_called_once()
+        assert result is not None
+
+    @patch('bignbit.submit_harmony_job.utils.get_harmony_client')
+    def test_submit_harmony_job_uses_configured_scale_extent(self, mock_get_client):
+        """Test that the scale extent from the dataset configuration is the one the granule is checked against"""
+        mock_get_client.return_value = Mock()
+        # A quadrant of the south polar grid that does not contain the NISAR granule
+        big_config = {'config': {'scaleExtentPolar': [0, 0, 4194303, 4194303]}}
+
+        result = submit_harmony_job(
+            'UAT', 'C1234567890-ASF', 'NISAR_L2_GCOV_BETA_V1', 'G1283005027-ASF',
+            'test_granule', 'HHHH', 1024, 1024, 'EPSG:3031', big_config,
+            'bucket', 'path', granule_umm_json=NISAR_SOUTH_POLE_UMM_G
+        )
+
+        assert result is None
+        mock_get_client.assert_not_called()
+
+    @patch('bignbit.submit_harmony_job.utils.get_harmony_client')
+    def test_submit_harmony_job_scale_extent_from_harmony_keywords(self, mock_get_client):
+        """Test that a scale extent set through harmonyKeywords is also checked"""
+        mock_get_client.return_value = Mock()
+        big_config = {'config': {'reprojection': True, 'harmonyKeywords': {'scale_extent': [-10, -10, 10, 10]}}}
+
+        result = submit_harmony_job(
+            'UAT', 'C1234567890-ASF', 'NISAR_L2_GCOV_BETA_V1', 'G1283005027-ASF',
+            'test_granule', 'HHHH', 1024, 512, 'EPSG:4326', big_config,
+            'bucket', 'path', granule_umm_json=NISAR_SOUTH_POLE_UMM_G
+        )
+
+        assert result is None
+        mock_get_client.assert_not_called()
+
+    @patch('bignbit.submit_harmony_job.utils.get_harmony_client')
+    def test_submit_harmony_job_without_granule_umm_json(self, mock_get_client):
+        """Test that a job is still submitted when the granule's UMM-G is not available"""
+        mock_client = Mock()
+        mock_get_client.return_value = mock_client
+
+        result = submit_harmony_job(
+            'UAT', 'C1234567890-ASF', 'NISAR_L2_GCOV_BETA_V1', 'G1283005027-ASF',
+            'test_granule', 'HHHH', 1024, 1024, 'EPSG:3413', {'config': {}},
+            'bucket', 'path'
+        )
+
+        mock_client.submit.assert_called_once()
+        assert result is not None
+
+
+class TestGranuleIntersectsScaleExtent:
+    """Test cases for granule_intersects_scale_extent function"""
+
+    @pytest.mark.parametrize('output_crs, expected', [('EPSG:3413', False), ('EPSG:3031', True)])
+    def test_nisar_south_pole_gpolygon(self, output_crs, expected):
+        """A granule near the south pole is only within the south polar extent"""
+        assert granule_intersects_scale_extent(NISAR_SOUTH_POLE_UMM_G, output_crs, DEFAULT_SCALE_EXTENT_POLAR) is expected
+
+    @pytest.mark.parametrize('output_crs, expected', [('EPSG:3413', True), ('EPSG:3031', False)])
+    def test_england_bounding_rectangle(self, output_crs, expected):
+        """A granule over England is only within the north polar extent"""
+        assert granule_intersects_scale_extent(ENGLAND_UMM_G, output_crs, DEFAULT_SCALE_EXTENT_POLAR) is expected
+
+    @pytest.mark.parametrize('output_crs', ['EPSG:3413', 'EPSG:3031'])
+    def test_global_bounding_rectangle(self, output_crs):
+        """A global granule is within both polar extents"""
+        umm_g = _bounding_rectangle(-180, -90, 180, 90)
+        assert granule_intersects_scale_extent(umm_g, output_crs, DEFAULT_SCALE_EXTENT_POLAR)
+
+    @pytest.mark.parametrize('output_crs, expected', [('EPSG:3413', True), ('EPSG:3031', False)])
+    def test_bounding_rectangle_crossing_antimeridian(self, output_crs, expected):
+        """A bounding rectangle whose west bound is greater than its east bound crosses the antimeridian"""
+        umm_g = _bounding_rectangle(170, 70, -170, 80)
+        assert granule_intersects_scale_extent(umm_g, output_crs, DEFAULT_SCALE_EXTENT_POLAR) is expected
+
+    def test_bounding_rectangle_reaching_pole(self):
+        """A bounding rectangle with an edge on the pole is within that pole's extent"""
+        umm_g = _bounding_rectangle(-180, 60, 180, 90)
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:3413', DEFAULT_SCALE_EXTENT_POLAR)
+
+    def test_wide_band_in_opposite_hemisphere(self):
+        """
+        A wide band of northern latitudes projects to an arc around the south pole in EPSG:3031, the arc's bounding
+        box overlaps the extent but the arc itself does not
+        """
+        umm_g = _bounding_rectangle(-170, 10, -10, 70)
+        assert not granule_intersects_scale_extent(umm_g, 'EPSG:3031', DEFAULT_SCALE_EXTENT_POLAR)
+
+    def test_custom_scale_extent(self):
+        """The granule is compared with the given scale extent rather than the default"""
+        # The NISAR granule projects to approximately x=-260000, y=540000 in EPSG:3031
+        assert granule_intersects_scale_extent(NISAR_SOUTH_POLE_UMM_G, 'EPSG:3031', [-1000000, 0, 0, 1000000])
+        assert not granule_intersects_scale_extent(NISAR_SOUTH_POLE_UMM_G, 'EPSG:3031', [0, 0, 1000000, 1000000])
+
+    def test_gpolygon_encircling_opposite_pole(self):
+        """A polygon around the south pole can not be represented in EPSG:3413, so it is assumed to intersect"""
+        ring = [(lon, -80) for lon in (0, 90, 180, -90, 0)]
+        umm_g = _umm_geometry(GPolygons=[{'Boundary': {'Points': _umm_points(ring)}}])
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:3413', DEFAULT_SCALE_EXTENT_POLAR)
+
+    def test_gpolygon_crossing_antimeridian(self):
+        """A polygon crossing the antimeridian in the Arctic is compared without wrapping around the globe"""
+        ring = [(175, 70), (-175, 70), (-175, 75), (175, 75), (175, 70)]
+        umm_g = _umm_geometry(GPolygons=[{'Boundary': {'Points': _umm_points(ring)}}])
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:3413', DEFAULT_SCALE_EXTENT_POLAR)
+        assert not granule_intersects_scale_extent(umm_g, 'EPSG:3031', DEFAULT_SCALE_EXTENT_POLAR)
+
+    def test_line_follows_great_circle(self):
+        """
+        Both ends of this line lie outside the north polar extent, but the great circle between them passes through
+        it at about 61N
+        """
+        umm_g = _umm_geometry(Lines=[{'Points': _umm_points([(-120, 25), (30, 25)])}])
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:3413', DEFAULT_SCALE_EXTENT_POLAR)
+        assert not granule_intersects_scale_extent(umm_g, 'EPSG:3031', DEFAULT_SCALE_EXTENT_POLAR)
+
+    @pytest.mark.parametrize('output_crs, expected', [('EPSG:3413', False), ('EPSG:3031', True)])
+    def test_points(self, output_crs, expected):
+        """Point geometries are checked"""
+        umm_g = _umm_geometry(Points=[{'Longitude': 166.67, 'Latitude': -77.85}])
+        assert granule_intersects_scale_extent(umm_g, output_crs, DEFAULT_SCALE_EXTENT_POLAR) is expected
+
+    def test_any_shape_inside_extent(self):
+        """A granule with several shapes intersects if any of them does"""
+        umm_g = _umm_geometry(Points=_umm_points([(0, -80), (0, 80)]))
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:3413', DEFAULT_SCALE_EXTENT_POLAR)
+
+    @pytest.mark.parametrize('scale_extent, expected', [
+        ([-180, -90, -175, 90], True),
+        ([-10, -90, 10, 90], False),
+    ])
+    def test_geographic_scale_extent_across_antimeridian(self, scale_extent, expected):
+        """A geographic scale extent is compared on both sides of the antimeridian"""
+        umm_g = _bounding_rectangle(170, -10, -170, 10)
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:4326', scale_extent) is expected
+
+    @pytest.mark.parametrize('umm_g', [
+        None,
+        {},
+        {'SpatialExtent': {'HorizontalSpatialDomain': {'Orbit': {}}}},
+        _umm_geometry(),
+    ])
+    def test_missing_geometry_assumed_to_intersect(self, umm_g):
+        """A granule without a usable geometry is assumed to intersect"""
+        assert granule_intersects_scale_extent(umm_g, 'EPSG:3413', DEFAULT_SCALE_EXTENT_POLAR)
+
+    def test_unknown_crs_assumed_to_intersect(self):
+        """A granule is assumed to intersect when the output CRS can not be interpreted"""
+        assert granule_intersects_scale_extent(NISAR_SOUTH_POLE_UMM_G, 'not-a-crs', DEFAULT_SCALE_EXTENT_POLAR)
+
 
 class TestGenerateHarmonyRequest:
     """Test cases for generate_harmony_request function"""
@@ -216,6 +443,25 @@ class TestGenerateHarmonyRequest:
         assert result.crs == 'EPSG:3413'
         assert result.destination_url == destination_bucket_url
         assert result.labels == ['bignbit']
+
+    @pytest.mark.parametrize('output_crs', ['EPSG:3413', 'EPSG:3031'])
+    def test_generate_harmony_request_default_polar_scale_extent(self, output_crs):
+        """Test that polar requests use the GIBS polar extent when scaleExtentPolar is not configured"""
+        result = generate_harmony_request(
+            'C1111111111-TEST', 'G1111111111-TEST', 'var', 1024, 1024, output_crs,
+            {'config': {}}, 's3://bucket/path'
+        )
+
+        assert result.scale_extent == [-4194303, -4194303, 4194303, 4194303]
+
+    def test_generate_harmony_request_configured_polar_scale_extent(self):
+        """Test that scaleExtentPolar overrides the default polar extent"""
+        result = generate_harmony_request(
+            'C1111111111-TEST', 'G1111111111-TEST', 'var', 1024, 1024, 'EPSG:3413',
+            {'config': {'scaleExtentPolar': [-1000, -1000, 1000, 1000]}}, 's3://bucket/path'
+        )
+
+        assert result.scale_extent == [-1000, -1000, 1000, 1000]
 
     def test_generate_harmony_request_missing_config_keys(self):
         """Test harmony request generation with missing optional config keys uses defaults"""

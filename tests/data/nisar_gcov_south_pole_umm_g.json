@@ -1,0 +1,628 @@
+{
+  "PGEVersionClass": {
+    "PGEName": "GCOV_L_PGE",
+    "PGEVersion": "R05.02.3"
+  },
+  "RelatedUrls": [
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5",
+      "Format": "HDF5"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-products/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5",
+      "Format": "HDF5"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.kml",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.kml",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.kml",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.kml",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.kml",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.kml",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.kml",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.kml",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.kml",
+      "Format": "KML"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_STATS.h5",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_STATS.h5",
+      "Format": "HDF5"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-products/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_STATS.h5",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_STATS.h5",
+      "Format": "HDF5"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_SUMMARY.csv",
+      "Type": "GET DATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_SUMMARY.csv",
+      "Format": "CSV"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-products/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_SUMMARY.csv",
+      "Type": "GET DATA VIA DIRECT ACCESS",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_SUMMARY.csv",
+      "Format": "CSV"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON_thumbnail.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON_thumbnail.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON_thumbnail.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON_thumbnail.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/BROWSE/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-browse/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.png",
+      "Type": "GET RELATED VISUALIZATION",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.png",
+      "Format": "PNG"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.iso.xml",
+      "Type": "EXTENDED METADATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.iso.xml",
+      "Format": "XML"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-products/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.iso.xml",
+      "Type": "EXTENDED METADATA",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.iso.xml",
+      "Format": "XML"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.rc.yaml",
+      "Type": "EXTENDED METADATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.rc.yaml",
+      "Format": "YAML"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-products/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.rc.yaml",
+      "Type": "EXTENDED METADATA",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.rc.yaml",
+      "Format": "YAML"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_REPORT.pdf",
+      "Type": "VIEW RELATED INFORMATION",
+      "Subtype": "PRODUCT QUALITY ASSESSMENT",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_REPORT.pdf",
+      "Format": "PDF"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-products/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_REPORT.pdf",
+      "Type": "VIEW RELATED INFORMATION",
+      "Subtype": "PRODUCT QUALITY ASSESSMENT",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_REPORT.pdf",
+      "Format": "PDF"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR-JPL-PRIVATE-DATA/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.context.json",
+      "Type": "EXTENDED METADATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.context.json Access to file is restricted",
+      "Format": "JSON"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-jpl-private-data/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.context.json",
+      "Type": "EXTENDED METADATA",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.context.json Access to file is restricted",
+      "Format": "JSON"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR-JPL-PRIVATE-DATA/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.dataset.json",
+      "Type": "EXTENDED METADATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.dataset.json Access to file is restricted",
+      "Format": "JSON"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-jpl-private-data/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.dataset.json",
+      "Type": "EXTENDED METADATA",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.dataset.json Access to file is restricted",
+      "Format": "JSON"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR-JPL-PRIVATE-DATA/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.log",
+      "Type": "EXTENDED METADATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.log Access to file is restricted",
+      "Format": "Text File"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-jpl-private-data/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.log",
+      "Type": "EXTENDED METADATA",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.log Access to file is restricted",
+      "Format": "Text File"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/NISAR-JPL-PRIVATE-DATA/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.met.json",
+      "Type": "EXTENDED METADATA",
+      "Description": "Download NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.met.json Access to file is restricted",
+      "Format": "JSON"
+    },
+    {
+      "URL": "s3://sds-n-cumulus-test-nisar-jpl-private-data/NISAR_L2_GCOV_BETA_V1/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001/NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.met.json",
+      "Type": "EXTENDED METADATA",
+      "Description": "This link provides direct download access via S3 to NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.met.json Access to file is restricted",
+      "Format": "JSON"
+    },
+    {
+      "URL": "https://nisar-test.asf.earthdatacloud.nasa.gov/s3credentials",
+      "Type": "VIEW RELATED INFORMATION",
+      "Description": "S3 credentials endpoint for direct in-region bucket access"
+    }
+  ],
+  "SpatialExtent": {
+    "GranuleLocalities": [
+      "Land",
+      "Antarctica"
+    ],
+    "HorizontalSpatialDomain": {
+      "Geometry": {
+        "GPolygons": [
+          {
+            "Boundary": {
+              "Points": [
+                {
+                  "Latitude": -84.51347,
+                  "Longitude": -25.83141
+                },
+                {
+                  "Latitude": -85.10404,
+                  "Longitude": -36.10317
+                },
+                {
+                  "Latitude": -85.50471,
+                  "Longitude": -48.63803
+                },
+                {
+                  "Latitude": -86.6604,
+                  "Longitude": -43.14556
+                },
+                {
+                  "Latitude": -87.61963,
+                  "Longitude": -34.09255
+                },
+                {
+                  "Latitude": -86.93191,
+                  "Longitude": -16.11621
+                },
+                {
+                  "Latitude": -86.06243,
+                  "Longitude": -5.28964
+                },
+                {
+                  "Latitude": -85.41488,
+                  "Longitude": -16.56005
+                },
+                {
+                  "Latitude": -84.51347,
+                  "Longitude": -25.83141
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ProviderDates": [
+    {
+      "Type": "Insert",
+      "Date": "2026-11-23T22:55:35.953841Z"
+    },
+    {
+      "Type": "Update",
+      "Date": "2026-11-23T22:55:35.953841Z"
+    }
+  ],
+  "AdditionalAttributes": [
+    {
+      "Name": "ASCENDING_DESCENDING",
+      "Values": [
+        "DESCENDING"
+      ]
+    },
+    {
+      "Name": "FRAME_NUMBER",
+      "Values": [
+        "132"
+      ]
+    },
+    {
+      "Name": "FREQUENCIES",
+      "Values": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "Name": "FREQUENCY_A_POLARIZATION",
+      "Values": [
+        "HH"
+      ]
+    },
+    {
+      "Name": "FREQUENCY_A_POLARIZATION_CONCAT",
+      "Values": [
+        "HH"
+      ]
+    },
+    {
+      "Name": "FREQUENCY_A_RANGE_BANDWIDTH",
+      "Values": [
+        "40"
+      ]
+    },
+    {
+      "Name": "FREQUENCY_B_POLARIZATION",
+      "Values": [
+        "HH"
+      ]
+    },
+    {
+      "Name": "FREQUENCY_B_POLARIZATION_CONCAT",
+      "Values": [
+        "HH"
+      ]
+    },
+    {
+      "Name": "FREQUENCY_B_RANGE_BANDWIDTH",
+      "Values": [
+        "5"
+      ]
+    },
+    {
+      "Name": "FULL_FRAME",
+      "Values": [
+        "TRUE"
+      ]
+    },
+    {
+      "Name": "JOINT_OBSERVATION",
+      "Values": [
+        "TRUE"
+      ]
+    },
+    {
+      "Name": "ORBIT_TYPE",
+      "Values": [
+        "MOE"
+      ]
+    },
+    {
+      "Name": "PROCESSING_CENTER",
+      "Values": [
+        "JPL"
+      ]
+    },
+    {
+      "Name": "PROCESSING_LEVEL",
+      "Values": [
+        "L2"
+      ]
+    },
+    {
+      "Name": "PRODUCTION_PIPELINE",
+      "Values": [
+        "PR"
+      ]
+    },
+    {
+      "Name": "PRODUCT_TYPE",
+      "Values": [
+        "GCOV"
+      ]
+    },
+    {
+      "Name": "PRODUCT_TYPE_DESC",
+      "Values": [
+        "Geocoded Polarimetric Covariance"
+      ]
+    },
+    {
+      "Name": "PRODUCT_VERSION",
+      "Values": [
+        "1.0.11"
+      ]
+    },
+    {
+      "Name": "RANGE_BANDWIDTH_CONCAT",
+      "Values": [
+        "40+5"
+      ]
+    },
+    {
+      "Name": "STACK_ID",
+      "Values": [
+        "165_D_132"
+      ]
+    },
+    {
+      "Name": "TRACK_NUMBER",
+      "Values": [
+        "165"
+      ]
+    }
+  ],
+  "CollectionReference": {
+    "ShortName": "NISAR_L2_GCOV_BETA_V1",
+    "Version": "1"
+  },
+  "DataGranule": {
+    "DayNightFlag": "Unspecified",
+    "ProductionDateTime": "2026-07-10T13:00:45.000000Z",
+    "ArchiveAndDistributionInformation": [
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5",
+        "SizeInBytes": 4936695808,
+        "Format": "HDF5",
+        "Checksum": {
+          "Value": "e9ac987f4f6ed61e5eee019223b72143",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.png",
+        "SizeInBytes": 528390,
+        "Format": "PNG",
+        "Checksum": {
+          "Value": "15620662e7645510abfd10bd45c9a9bc",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.png",
+        "SizeInBytes": 949519,
+        "Format": "PNG",
+        "Checksum": {
+          "Value": "8c636f97d5b6c926cdcb597a3f560a87",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.png",
+        "SizeInBytes": 949519,
+        "Format": "PNG",
+        "Checksum": {
+          "Value": "8c636f97d5b6c926cdcb597a3f560a87",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.png",
+        "SizeInBytes": 696049,
+        "Format": "PNG",
+        "Checksum": {
+          "Value": "47ec7bcfd9b0f72839aa8e41ac6e1413",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5.iso.xml",
+        "SizeInBytes": 110839,
+        "Format": "XML",
+        "Checksum": {
+          "Value": "ed0e82227f7c11bed292d8a657e8fd15",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_REPORT.pdf",
+        "SizeInBytes": 305896,
+        "Format": "PDF",
+        "Checksum": {
+          "Value": "6c23469a0ee2c02e7188e2d3a424b4a8",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_STATS.h5",
+        "SizeInBytes": 61354,
+        "Format": "HDF5",
+        "Checksum": {
+          "Value": "ca4ac6ac64ca1e32cbe37dd342e9f345",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_QA_SUMMARY.csv",
+        "SizeInBytes": 875,
+        "Format": "CSV",
+        "Checksum": {
+          "Value": "b40c7697bd4d73f5027797a346ebb363",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_LATLON.kml",
+        "SizeInBytes": 577,
+        "Format": "KML",
+        "Checksum": {
+          "Value": "ae418e5edccd1bebe1e856ed34b7aec8",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE.kml",
+        "SizeInBytes": 578,
+        "Format": "KML",
+        "Checksum": {
+          "Value": "b162133170b50e5bd78c46f86e4eaad1",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_A_HHHH.kml",
+        "SizeInBytes": 585,
+        "Format": "KML",
+        "Checksum": {
+          "Value": "e1f5477280b95f23c6275b92ca5f8134",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001_NATIVE_B_HHHH.kml",
+        "SizeInBytes": 584,
+        "Format": "KML",
+        "Checksum": {
+          "Value": "43406dd063dd5c2fc10592a15ab03bb0",
+          "Algorithm": "MD5"
+        }
+      },
+      {
+        "Name": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.rc.yaml",
+        "SizeInBytes": 5942,
+        "Format": "YAML",
+        "Checksum": {
+          "Value": "afce24f2f4f13fb5cb3da848302072fe",
+          "Algorithm": "MD5"
+        }
+      }
+    ],
+    "Identifiers": [
+      {
+        "IdentifierType": "ProducerGranuleId",
+        "Identifier": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001"
+      },
+      {
+        "IdentifierType": "Other",
+        "Identifier": "ISCE3 0.25.16",
+        "IdentifierName": "SASVersionId"
+      },
+      {
+        "IdentifierType": "CRID",
+        "Identifier": "P05023"
+      },
+      {
+        "IdentifierType": "Other",
+        "Identifier": "1",
+        "IdentifierName": "ProductCounter"
+      }
+    ]
+  },
+  "OrbitCalculatedSpatialDomains": [
+    {
+      "OrbitNumber": 4762
+    }
+  ],
+  "Platforms": [
+    {
+      "ShortName": "NISAR",
+      "Instruments": [
+        {
+          "ShortName": "L-SAR",
+          "Characteristics": [
+            {
+              "Name": "LookDirection",
+              "Value": "LEFT"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "TemporalExtent": {
+    "RangeDateTime": {
+      "BeginningDateTime": "2026-06-25T16:17:27.000000Z",
+      "EndingDateTime": "2026-06-25T16:18:03.999342Z"
+    }
+  },
+  "GranuleUR": "NISAR_L2_PR_GCOV_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001",
+  "MetadataSpecification": {
+    "URL": "https://cdn.earthdata.nasa.gov/umm/granule/v1.6.7",
+    "Name": "UMM-G",
+    "Version": "1.6.7"
+  },
+  "InputGranules": [
+    "NISAR_L1_PR_RSLC_023_165_D_132_4005_SHSH_A_20260625T161727_20260625T161803_P05023_N_F_J_001.h5"
+  ]
+}

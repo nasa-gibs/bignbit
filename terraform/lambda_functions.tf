@@ -212,7 +212,7 @@ resource "aws_lambda_function" "submit_harmony_job" {
   }
   function_name = local.submit_harmony_job_function_name
   role          = aws_iam_role.bignbit_lambda_role.arn
-  timeout       = 30
+  timeout       = 60
   memory_size   = 256
 
   environment {
