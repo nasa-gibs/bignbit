@@ -17,3 +17,18 @@ force_destroy_staging_bucket = false
 harmony_job_status_max_attempts = 60
 harmony_job_status_backoff_rate = 1.1
 harmony_job_status_max_delay_seconds = 120
+
+# Scheduled discovery (see "Scheduled discovery" in the README). A stack runs either Cumulus-triggered or scheduled, not
+# both. OSCAR re-ingests its recent record every day, so a daily run can find up to ~30 revised granules.
+# scheduled_discovery_enabled = true
+# scheduled_discovery_collections = {
+#   "oscar-nrt" = {
+#     short_name            = "OSCAR_L4_OC_NRT_V2.0"
+#     version               = "2.0"
+#     provider              = "POCLOUD"
+#     collection_concept_id = "C2102958977-POCLOUD" # CMR OPS; leave out to look it up by short_name, version and provider
+#     schedule_expression   = "cron(23 8 * * ? *)"
+#     max_granules_per_run  = 100
+#     max_concurrency       = 5
+#   }
+# }
