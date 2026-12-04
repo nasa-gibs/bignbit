@@ -179,3 +179,63 @@ variable "lambda_memory_sizes" {
     error_message = "All lambda memory sizes must be between 128 and 10240 inclusive."
   }
 }
+
+variable "scheduled_discovery_enabled" {
+  type        = bool
+  description = "When true, search CMR on a schedule for new or revised granules of scheduled_discovery_collections and start the browse image workflow for each. A stack runs either Cumulus-triggered or scheduled, not both."
+  default     = false
+}
+
+variable "scheduled_discovery_state_machine_arn" {
+  type        = string
+  description = "ARN of the browse image workflow state machine that scheduled discovery starts. Required when scheduled_discovery_enabled is true."
+  default     = ""
+}
+
+variable "scheduled_discovery_alarm_actions" {
+  type        = list(string)
+  description = "Actions (such as SNS topic ARNs) for the scheduled discovery alarms: failed discovery executions and messages in the schedule dead letter queue"
+  default     = []
+}
+
+variable "scheduled_discovery_collections" {
+  type = map(object({
+    short_name               = string
+    version                  = string
+    provider                 = string
+    collection_concept_id    = optional(string)
+    schedule_expression      = optional(string, "rate(1 day)")
+    schedule_timezone        = optional(string, "UTC")
+    enabled                  = optional(bool, true)
+    search_field             = optional(string, "revision_date")
+    created_within_days      = optional(number, 30)
+    initial_lookback_minutes = optional(number, 1440)
+    overlap_minutes          = optional(number, 60)
+    settle_minutes           = optional(number, 10)
+    max_catchup_hours        = optional(number, 72)
+    max_granules_per_run     = optional(number, 2000)
+    max_concurrency          = optional(number, 10)
+  }))
+  description = "Collections to discover on a schedule, keyed by schedule name. Only used when scheduled_discovery_enabled is true. See the README for each setting."
+  default     = {}
+
+  validation {
+    condition     = alltrue([for name in keys(var.scheduled_discovery_collections) : can(regex("^[0-9A-Za-z_.-]{1,64}$", name))])
+    error_message = "scheduled_discovery_collections keys must be 1 to 64 letters, digits, '_', '.' or '-'."
+  }
+
+  validation {
+    condition     = alltrue([for collection in values(var.scheduled_discovery_collections) : contains(["revision_date", "created_at"], collection.search_field)])
+    error_message = "scheduled_discovery_collections search_field must be revision_date or created_at."
+  }
+
+  validation {
+    condition     = alltrue([for collection in values(var.scheduled_discovery_collections) : collection.created_within_days >= 1])
+    error_message = "scheduled_discovery_collections created_within_days must be at least 1."
+  }
+
+  validation {
+    condition     = alltrue([for collection in values(var.scheduled_discovery_collections) : collection.max_concurrency >= 1 && collection.max_concurrency <= 1000])
+    error_message = "scheduled_discovery_collections max_concurrency must be between 1 and 1000."
+  }
+}
