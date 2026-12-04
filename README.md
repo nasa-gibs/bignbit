@@ -132,6 +132,10 @@ This module uses the following input variables:
 | harmony_job_status_max_delay_seconds | number       | Maximum delay in seconds for Harmony job status checks                                                                           | 20                                                                  |
 | lambda_timeouts                      | map(number)  | Configurable map of lambda timeouts whose keys are the unprefixed lambda name and the value is a number of seconds between 1 and 900 inclusive                                                                            | {}                                                                   |
 | lambda_memory_sizes                  | map(number)  | Configurable map of lambda memory whose keys are the unprefixed lambda name and the value is a number of megabytes of memory sizes between  128 and 10240 inclusive                                                                           | {}                                                                   |
+| scheduled_discovery_enabled          | bool         | Search CMR on a schedule for new or revised granules and start the browse image workflow for each. See [Scheduled discovery](#scheduled-discovery). | false |
+| scheduled_discovery_state_machine_arn | string      | ARN of the browse image workflow state machine that scheduled discovery starts. Required when `scheduled_discovery_enabled` is true. | "" |
+| scheduled_discovery_collections      | map(object)  | Collections to discover, keyed by schedule name. See [Scheduled discovery](#scheduled-discovery). | {} |
+| scheduled_discovery_alarm_actions    | list(string) | Actions (such as SNS topic ARNs) for the scheduled discovery alarms | [] |
 
 ### Module Inputs Deep Dive
 
@@ -148,6 +152,8 @@ This module uses the following input variables:
       "apply_opera_hls_treatment" = 30
       "send_to_gitc" = 15
       "handle_gitc_response" = 45
+      "discover_granules" = 300
+      "commit_discovery_checkpoint" = 30
   }
   ```
 - `lambda_memory_sizes` is a configurable map variable aimed at providing more flexibility in the deployed memory size settings made to various lambdas. An example of this map with the available lambdas and their default values is provided below:
@@ -163,6 +169,8 @@ This module uses the following input variables:
       "apply_opera_hls_treatment" = 512
       "send_to_gitc" = 256
       "handle_gitc_response" = 256
+      "discover_granules" = 512
+      "commit_discovery_checkpoint" = 256
   }
   ```
 
@@ -269,6 +277,124 @@ To track Harmony jobs that return no data in CloudWatch, the following warning c
 ```
 "Harmony job {job_id} completed successfully but returned no data for variable '{variable}' and CRS '{crs}'"
 ```
+
+# Scheduled discovery
+
+Instead of being started by a Cumulus post-ingest workflow, bignbit can find granules itself. When
+`scheduled_discovery_enabled` is true, the module creates an EventBridge Scheduler schedule for each collection in
+`scheduled_discovery_collections`. Each schedule starts a discovery state machine (`<prefix>-bignbit-ScheduledDiscovery`),
+which:
+
+1. Takes the collection's lease in a DynamoDB table (`<prefix>-bignbit-scheduled-discovery`), so that only one run per
+   collection is in progress. A run that finds the previous one still running ends successfully without doing anything.
+2. Searches CMR for the collection's granules revised (or created, see `search_field`) between the end of the last
+   run's window (the checkpoint) and the run's scheduled time.
+3. Writes a manifest to `s3://<bignbit_audit_bucket>/bignbit-scheduled-discovery/<collection>/<execution name>/manifest.json`
+   and starts the browse image workflow once per granule revision with a Distributed Map, at most `max_concurrency` at
+   a time. Executions are named `sched-<granule concept id>-r<revision id>`, so a revision that was already imaged is
+   not started again. Map Run results are written under `bignbit-scheduled-discovery/map-results/`.
+4. Moves the checkpoint to the end of the window and releases the lease.
+
+A browse image workflow that fails does not hold back the checkpoint; retry it with redrive (see
+[Operations](#operations)). If discovery itself fails (CMR errors, too many granules, an unsupported collection), the
+lease is released, the checkpoint stays where it was so that the next run searches the same period again, and the
+`<prefix>-bignbit-scheduled-discovery-failed` alarm fires.
+
+Only collections whose [dataset configuration](#configuring-a-collection) sets `sendToHarmony` to `true` are
+supported; discovery refuses any other collection.
+
+> [!IMPORTANT]
+> **One mode per stack.** A stack runs either Cumulus-triggered or scheduled, never both. If a Cumulus post-ingest
+> workflow also sends granules to the browse image workflow, they are imaged twice. Only enable scheduled discovery in
+> a stack whose Cumulus deployment does not queue granules to bignbit. This is not enforced by the module.
+
+To enable it, set the following module inputs (see the [example deployment](examples/cumulus-tf/browse_image_workflow.tf)):
+
+- `scheduled_discovery_enabled = true`
+- `scheduled_discovery_state_machine_arn`: the ARN of the browse image workflow state machine. The module does not
+  create that state machine; see [Installing this module](#installing-this-module).
+- `scheduled_discovery_collections`: the collections to discover, keyed by schedule name (1 to 64 letters, digits,
+  `_`, `.` or `-`). The key also identifies the collection's state and manifests.
+- `scheduled_discovery_alarm_actions`: where to send the alarms, for example an SNS topic ARN.
+
+Each collection accepts the following settings:
+
+| Setting                  | Default         | Description                                                                                                                                                                                                                              |
+|--------------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| short_name               | _required_      | Collection short name. The dataset configuration `<short_name>.cfg` must exist in the config bucket.                                                                                                                                     |
+| version                  | _required_      | Collection version                                                                                                                                                                                                                       |
+| provider                 | _required_      | CMR provider                                                                                                                                                                                                                             |
+| collection_concept_id    | _looked up_     | Collection concept id. When not set it is looked up in CMR by short name, version and provider, which must match exactly one collection.                                                                                                |
+| schedule_expression      | `rate(1 day)`   | EventBridge Scheduler [schedule expression](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html), `rate(...)` or `cron(...)`                                                                                    |
+| schedule_timezone        | `UTC`           | Time zone of the schedule expression                                                                                                                                                                                                     |
+| enabled                  | `true`          | `false` pauses the schedule                                                                                                                                                                                                              |
+| search_field             | `revision_date` | `revision_date` images every new revision of a granule, so each re-ingest is imaged again (for example MUR moving from NRT to final values). `created_at` images each granule once, when it is first created.                          |
+| created_within_days      | `30`            | With `revision_date`, granules that CMR first created more than this many days before the run are ignored, so that a bulk metadata update of the archive is not re-imaged. At least 1.                                                |
+| initial_lookback_minutes | `1440`          | Length of a collection's first window                                                                                                                                                                                                    |
+| overlap_minutes          | `60`            | Each window starts this long before the checkpoint                                                                                                                                                                                       |
+| settle_minutes           | `10`            | Each window ends this long before the run's scheduled time, to give CMR time to index recent changes                                                                                                                                    |
+| max_catchup_hours        | `72`            | Longest window. After a longer outage the window is clamped and a warning logged; anything revised before it needs a [backfill](#operations).                                                                                           |
+| max_granules_per_run     | `2000`          | A run that finds more granules than this fails without starting any workflow, and the checkpoint does not move. Raise it, or backfill in smaller windows.                                                                              |
+| max_concurrency          | `10`            | Most browse image workflows run at the same time for the collection, 1 to 1000                                                                                                                                                         |
+
+For example, OSCAR re-ingests its whole recent record every day, so a daily run can find around 30 revised granules:
+
+```hcl
+scheduled_discovery_enabled = true
+scheduled_discovery_collections = {
+  "oscar-nrt" = {
+    short_name            = "OSCAR_L4_OC_NRT_V2.0"
+    version               = "2.0"
+    provider              = "POCLOUD"
+    collection_concept_id = "C2102958977-POCLOUD" # CMR OPS
+    schedule_expression   = "cron(23 8 * * ? *)"
+    max_granules_per_run  = 100
+    max_concurrency       = 5
+  }
+}
+```
+
+## Operations
+
+- **Pause a collection** by setting its `enabled = false`. Its checkpoint is kept, so when it is enabled again the
+  next run catches up, up to `max_catchup_hours`.
+- **Turning `scheduled_discovery_enabled` off destroys the state table** and with it every collection's checkpoint.
+  When it is turned back on, each collection starts over with an `initial_lookback_minutes` window.
+- **Backfill** a period by starting the discovery state machine yourself with an explicit `window` and
+  `"commit_checkpoint": false`, so that the checkpoint of the scheduled runs is left alone. A manual run does not read
+  the collection's settings from Terraform: pass them in `collection` (settings left out get their defaults). With
+  `revision_date`, `created_within_days` still applies, so raise it if the granules you need were created earlier.
+  A backfill takes the collection's lease, so it is skipped while a scheduled run is in progress, and the other way
+  round.
+
+  ```bash
+  aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:<region>:<account id>:stateMachine:<prefix>-bignbit-ScheduledDiscovery \
+    --input '{
+      "collection_id": "oscar-nrt",
+      "collection": {"short_name": "OSCAR_L4_OC_NRT_V2.0", "version": "2.0", "provider": "POCLOUD",
+                     "max_granules_per_run": 500, "created_within_days": 90},
+      "window": {"start": "2026-11-01T00:00:00Z", "end": "2026-11-08T00:00:00Z"},
+      "commit_checkpoint": false
+    }'
+  ```
+- **Reprocess** granules that were already imaged by adding a `rerun_tag` (for example `"rerun_tag": "cmap2"`) to a
+  manual run. Execution names end with the tag, so revisions that already have an execution are started again.
+  Without a tag, a revision whose execution name was used in the last 90 days is not started again.
+- **Retry failed browse image workflows** with Step Functions redrive, within 14 days of the failure. Executions
+  started by scheduled discovery are the browse image workflow's executions whose names start with `sched-`:
+
+  ```bash
+  aws stepfunctions list-executions --state-machine-arn <browse image workflow ARN> --status-filter FAILED \
+    --query "executions[?starts_with(name, 'sched-')].executionArn" --output text \
+    | xargs -n 1 aws stepfunctions redrive-execution --execution-arn
+  ```
+- **Monitoring**: the `discover_granules` Lambda logs one JSON line per run with `collection_id`,
+  `granules_discovered` and the `window`. The `<prefix>-bignbit-scheduled-discovery-failed` alarm fires when a discovery
+  execution fails, and `<prefix>-bignbit-scheduled-discovery-dlq` when EventBridge Scheduler could not start one
+  within an hour; the undelivered event is kept in the dead letter queue for 14 days.
+- Manifests and Map Run results stay in the audit bucket under `bignbit-scheduled-discovery/`; the module does not
+  expire them.
 
 # GIBS Integration
 

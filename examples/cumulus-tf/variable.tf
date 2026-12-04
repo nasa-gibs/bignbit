@@ -130,3 +130,21 @@ variable "lambda_memory_sizes" {
     error_message = "All lambda memory sizes must be between 128 and 10240 inclusive."
   }
 }
+
+variable "scheduled_discovery_enabled" {
+  type        = bool
+  description = "Search CMR on a schedule for new or revised granules of scheduled_discovery_collections and run the browse image workflow for each, instead of a Cumulus post-ingest workflow"
+  default     = false
+}
+
+variable "scheduled_discovery_collections" {
+  type        = any
+  description = "Collections to discover on a schedule, keyed by schedule name. See scheduled_discovery_collections in the bignbit module README."
+  default     = {}
+}
+
+variable "scheduled_discovery_alarm_actions" {
+  type        = list(string)
+  description = "Actions (such as SNS topic ARNs) for the scheduled discovery alarms"
+  default     = []
+}
