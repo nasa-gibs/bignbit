@@ -27,7 +27,9 @@ from bignbit.workflow_message import build_workflow_input, cmr_host
 LOGGER = logging.getLogger('scheduled_discovery')
 
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
-SEARCH_FIELDS = ('revision_date', 'created_at')
+# Searching by temporal (the granule's data dates) is only allowed for manual runs with an explicit window
+TEMPORAL = 'temporal'
+SEARCH_FIELDS = ('revision_date', 'created_at', TEMPORAL)
 DEFAULT_SETTINGS = {
     'search_field': 'revision_date',
     'created_within_days': 30,
@@ -108,7 +110,7 @@ def resolve_settings(collection: dict) -> dict:
     Raises
     ------
     ValueError
-      If the short name is missing or the search field is not revision_date or created_at
+      If the short name is missing or the search field is not revision_date, created_at or temporal
     """
     settings = dict(DEFAULT_SETTINGS)
     settings.update({key: value for key, value in collection.items() if value is not None})
@@ -118,6 +120,42 @@ def resolve_settings(collection: dict) -> dict:
     if settings['search_field'] not in SEARCH_FIELDS:
         raise ValueError(f"search_field must be one of {', '.join(SEARCH_FIELDS)}, not {settings['search_field']!r}")
     return settings
+
+
+def resolve_commit_checkpoint(request: dict, search_field: str) -> bool:
+    """
+    Decide whether the run moves the collection's checkpoint
+
+    Runs move it unless ``commit_checkpoint`` is false. A temporal search, a manual backfill by data date, never does:
+    its window is made of data dates while the checkpoint is a revision or creation time. It also needs an explicit
+    window, since there is no checkpoint of data dates to start from.
+
+    Parameters
+    ----------
+    request: dict
+      The request the discovery execution was started with
+    search_field: str
+      The collection's search field
+
+    Returns
+    -------
+    bool
+      Whether to move the checkpoint at the end of the run
+
+    Raises
+    ------
+    ValueError
+      If commit_checkpoint is not true or false, or a temporal search has no window or asks to move the checkpoint
+    """
+    temporal = search_field == TEMPORAL
+    commit_checkpoint = request.get('commit_checkpoint', not temporal)
+    if not isinstance(commit_checkpoint, bool):
+        raise ValueError(f'commit_checkpoint must be true or false, not {commit_checkpoint!r}')
+    if temporal and not request.get('window'):
+        raise ValueError('A temporal search is only for manual runs and needs an explicit window of data dates')
+    if temporal and commit_checkpoint:
+        raise ValueError('A temporal search can not move the checkpoint; leave commit_checkpoint out or set it to false')
+    return commit_checkpoint
 
 
 def compute_window(settings: dict, now: datetime, checkpoint: str | None, explicit_window: dict | None = None) -> dict:
@@ -178,8 +216,9 @@ def execution_name(granule_item: dict, search_field: str, rerun_tag: str | None 
     """
     Name the browse image workflow execution for a granule
 
-    The name is ``sched-<concept id>``, followed by ``-r<revision id>`` when searching by revision date so that each
-    revision is imaged once, and by ``-<rerun_tag>`` when given. Characters Step Functions does not allow are
+    The name is ``sched-<concept id>``, followed by ``-r<revision id>`` unless searching by creation date so that each
+    revision is imaged once, and by ``-<rerun_tag>`` when given. A temporal backfill uses the same names as revision
+    date searches, so it does not start a revision they already imaged. Characters Step Functions does not allow are
     replaced with ``_``, and a name longer than 80 characters is truncated and ends with part of its SHA-256 hash.
 
     Parameters
@@ -187,7 +226,7 @@ def execution_name(granule_item: dict, search_field: str, rerun_tag: str | None 
     granule_item: dict
       The granule's CMR search result item in UMM-JSON format
     search_field: str
-      revision_date or created_at
+      revision_date, created_at or temporal
     rerun_tag: str | None
       Tag that gives a reprocessing run new execution names
 
@@ -198,7 +237,7 @@ def execution_name(granule_item: dict, search_field: str, rerun_tag: str | None 
     """
     meta = granule_item['meta']
     name = f"sched-{meta['concept-id']}"
-    if search_field == 'revision_date':
+    if search_field != 'created_at':
         name += f"-r{meta['revision-id']}"
     if rerun_tag:
         name += f'-{rerun_tag}'
@@ -322,31 +361,49 @@ def open_cmr_session(cmr_env: str) -> requests.Session:
 
 def get_collection_concept_id(session: requests.Session, cmr_env: str, settings: dict) -> str:
     """
-    Look up the concept id of the collection by short name, version and provider
+    Return the collection's concept id, checking that the collection exists in CMR
+
+    A configured ``collection_concept_id`` must exist in the CMR environment and belong to the configured short name
+    and version, so that a concept id from the other environment, or of another collection, fails the run instead of
+    finding nothing. Without one, the collection is looked up by short name, version and provider.
 
     Raises
     ------
     CollectionNotFound
-      If CMR does not find exactly one collection
+      If CMR does not find exactly one collection, or the configured concept id belongs to another collection
     """
-    params = {name: settings.get(name) for name in ('short_name', 'version', 'provider') if settings.get(name)}
+    configured_id = settings.get('collection_concept_id')
+    if configured_id:
+        params = {'concept_id': configured_id}
+    else:
+        params = {name: settings.get(name) for name in ('short_name', 'version', 'provider') if settings.get(name)}
     response = session.get(f'https://{cmr_host(cmr_env)}/search/collections.umm_json', params=params,
                            timeout=CMR_TIMEOUT_SECONDS)
     response.raise_for_status()
 
     items = response.json().get('items', [])
     if len(items) != 1:
-        raise CollectionNotFound(f'Expected 1 collection in CMR {cmr_env} matching {params}, found {len(items)}')
+        hint = ' (is it a concept id from another CMR environment?)' if configured_id else ''
+        raise CollectionNotFound(f'Expected 1 collection in CMR {cmr_env} matching {params}, found {len(items)}{hint}')
+
+    umm = items[0].get('umm', {})
+    found = (umm.get('ShortName'), umm.get('Version'))
+    expected = (settings['short_name'], settings.get('version') or found[1])
+    if configured_id and found != expected:
+        raise CollectionNotFound(f'Collection {configured_id} in CMR {cmr_env} is {found[0]} version {found[1]}, '
+                                 f'not {expected[0]} version {expected[1]}')
     return items[0]['meta']['concept-id']
 
 
 def search_granules(session: requests.Session, cmr_env: str, collection_concept_id: str, settings: dict, window: dict,
                     now: datetime) -> list[dict]:
     """
-    Find the collection's granules whose search field (revision_date or created_at) falls in the window
+    Find the collection's granules whose search field falls in the window
 
-    When searching by revision date, granules CMR first created more than ``created_within_days`` before now are
-    left out, so that a bulk update of old granules is not re-imaged. Results are paged with CMR-Search-After.
+    ``revision_date`` and ``created_at`` match the time CMR last revised or first created the granule; CMR only
+    matches a granule's latest revision. ``temporal`` matches granules whose data dates overlap the window. When
+    searching by revision date, granules CMR first created more than ``created_within_days`` before now are left out,
+    so that a bulk update of old granules is not re-imaged. Results are paged with CMR-Search-After.
 
     Returns
     -------
@@ -416,7 +473,8 @@ def discover_handler(event, _context):
     event: dict
       ``execution_arn`` of the discovery execution and the ``request`` it was started with: ``collection_id`` and
       ``collection`` settings, plus optionally ``scheduled_time`` (sent by the schedule), and ``window``,
-      ``commit_checkpoint`` and ``rerun_tag`` for manual runs
+      ``commit_checkpoint`` and ``rerun_tag`` for manual runs. Manual runs may also set the collection's
+      ``search_field`` to ``temporal`` to search by data date.
 
     Returns
     -------
@@ -429,9 +487,7 @@ def discover_handler(event, _context):
     request = event['request']
     collection_id = request['collection_id']
     settings = resolve_settings(request['collection'])
-    commit_checkpoint = request.get('commit_checkpoint', True)
-    if not isinstance(commit_checkpoint, bool):
-        raise ValueError(f'commit_checkpoint must be true or false, not {commit_checkpoint!r}')
+    commit_checkpoint = resolve_commit_checkpoint(request, settings['search_field'])
     now = parse_time(request['scheduled_time']) if request.get('scheduled_time') else datetime.now(timezone.utc)
     cmr_env = os.environ['CMR_ENVIRONMENT'].upper()
 
@@ -454,7 +510,7 @@ def discover_handler(event, _context):
         window = compute_window(settings, now, state.get('checkpoint'), request.get('window'))
 
         with open_cmr_session(cmr_env) as session:
-            concept_id = settings.get('collection_concept_id') or get_collection_concept_id(session, cmr_env, settings)
+            concept_id = get_collection_concept_id(session, cmr_env, settings)
             granules = search_granules(session, cmr_env, concept_id, settings, window, now)
 
         entries = [
@@ -470,7 +526,8 @@ def discover_handler(event, _context):
         release_lease(table, collection_id, execution_arn)
         raise
 
-    LOGGER.info(json.dumps({'collection_id': collection_id, 'granules_discovered': len(entries), 'window': window}))
+    LOGGER.info(json.dumps({'collection_id': collection_id, 'cmr_environment': cmr_env, 'collection_concept_id': concept_id,
+                            'search_field': settings['search_field'], 'granules_discovered': len(entries), 'window': window}))
     result.update(skipped=False, count=len(entries), window=window, manifest=manifest)
     return result
 

@@ -39,6 +39,11 @@ def granule(number, revision=1):
     }
 
 
+def collection(concept_id, short_name=SHORT_NAME, version='2.0'):
+    """A CMR UMM-JSON collection search result item"""
+    return {'meta': {'concept-id': concept_id}, 'umm': {'ShortName': short_name, 'Version': version}}
+
+
 class FakeResponse:
     """Just enough of requests.Response"""
 
@@ -63,7 +68,7 @@ class FakeCmr:
     def __init__(self, pages=None, hits=None, collections=None):
         self.pages = pages if pages is not None else [[granule(1), granule(2, revision=3)]]
         self.hits = hits if hits is not None else sum(len(page) for page in self.pages)
-        self.collections = collections if collections is not None else [{'meta': {'concept-id': COLLECTION_CONCEPT_ID}}]
+        self.collections = collections if collections is not None else [collection(COLLECTION_CONCEPT_ID)]
         self.calls = []
         self.next_pages = {}
 
@@ -181,12 +186,12 @@ def test_settings_defaults():
                         'max_concurrency': 5}
 
 
-@pytest.mark.parametrize('collection, message', [({**OSCAR, 'search_field': 'temporal'}, 'search_field must be one of'),
-                                                 ({'version': '2.0'}, 'short_name')])
-def test_settings_rejected(collection, message):
-    """Only revision_date and created_at searches are supported, and a short name is required"""
+@pytest.mark.parametrize('settings, message', [({**OSCAR, 'search_field': 'updated_at'}, 'search_field must be one of'),
+                                               ({'version': '2.0'}, 'short_name')])
+def test_settings_rejected(settings, message):
+    """Only revision_date, created_at and temporal searches are supported, and a short name is required"""
     with pytest.raises(ValueError, match=message):
-        resolve_settings(collection)
+        resolve_settings(settings)
 
 
 # Window
@@ -235,10 +240,12 @@ def test_window_must_end_after_it_starts(checkpoint, explicit_window):
     ('created_at', None, 'sched-G1-POCLOUD'),
     ('revision_date', 'cmap2', 'sched-G1-POCLOUD-r7-cmap2'),
     ('created_at', 'cmap2', 'sched-G1-POCLOUD-cmap2'),
-    ('revision_date', 'cmap 2/v1.1', 'sched-G1-POCLOUD-r7-cmap_2_v1_1')
+    ('revision_date', 'cmap 2/v1.1', 'sched-G1-POCLOUD-r7-cmap_2_v1_1'),
+    ('temporal', None, 'sched-G1-POCLOUD-r7')
 ])
 def test_execution_name(search_field, rerun_tag, name):
-    """Each revision gets its own name when searching by revision date; the rerun tag is appended and sanitised"""
+    """Each revision gets its own name unless searching by creation date, and temporal backfills share the names of
+    revision date searches; the rerun tag is appended and sanitised"""
     assert execution_name(granule(1, revision=7), search_field, rerun_tag) == name
 
 
@@ -275,8 +282,8 @@ def test_search_by_created_at(aws, cmr):
                       'page_size': 2000}
 
 
-def test_search_never_temporal(aws, cmr):
-    """No search uses temporal"""
+def test_scheduled_searches_never_temporal(aws, cmr):
+    """Revision date and created at searches do not use temporal"""
     discover()
     discover(execution_arn('run-2'), collection={**OSCAR, 'search_field': 'created_at'})
 
@@ -313,18 +320,44 @@ def test_collection_lookup(aws, cmr):
     assert cmr.granule_calls[0][1]['collection_concept_id'] == COLLECTION_CONCEPT_ID
 
 
-def test_configured_concept_id_skips_lookup(aws, cmr):
-    """A configured collection concept id is used as is"""
+def test_configured_concept_id_is_verified(aws, cmr):
+    """A configured collection concept id is checked in CMR before searching its granules"""
+    cmr.collections = [collection('C1-POCLOUD')]
+
     discover(collection={**OSCAR, 'collection_concept_id': 'C1-POCLOUD'})
 
-    assert len(cmr.calls) == len(cmr.granule_calls)
+    url, params, _ = cmr.calls[0]
+    assert url == 'https://cmr.earthdata.nasa.gov/search/collections.umm_json'
+    assert params == {'concept_id': 'C1-POCLOUD'}
     assert cmr.granule_calls[0][1]['collection_concept_id'] == 'C1-POCLOUD'
+
+
+def test_configured_concept_id_missing(aws, cmr):
+    """A configured concept id that CMR does not have, such as one from the other CMR environment, fails the run
+    instead of finding nothing"""
+    cmr.collections = []
+
+    with pytest.raises(CollectionNotFound, match='found 0 .*another CMR environment'):
+        discover(collection={**OSCAR, 'collection_concept_id': 'C2102958977-POCLOUD'})
+
+    assert not cmr.granule_calls
+    assert 'lease_owner' not in state_item()
+
+
+def test_configured_concept_id_of_another_collection(aws, cmr):
+    """A configured concept id that belongs to another collection fails the run"""
+    cmr.collections = [collection('C1-POCLOUD', 'MUR-JPL-L4-GLOB-v4.1', '4.1')]
+
+    with pytest.raises(CollectionNotFound, match=f'is MUR-JPL-L4-GLOB-v4.1 version 4.1, not {SHORT_NAME} version 2.0'):
+        discover(collection={**OSCAR, 'collection_concept_id': 'C1-POCLOUD'})
+
+    assert not cmr.granule_calls
 
 
 @pytest.mark.parametrize('count', [0, 2])
 def test_collection_lookup_requires_one_match(aws, cmr, count):
     """No matching collection, or more than one, fails the run and releases the lease"""
-    cmr.collections = [{'meta': {'concept-id': COLLECTION_CONCEPT_ID}}] * count
+    cmr.collections = [collection(COLLECTION_CONCEPT_ID)] * count
 
     with pytest.raises(CollectionNotFound, match=f'found {count}'):
         discover()
@@ -389,8 +422,53 @@ def test_discovery_logs_one_json_line(aws, cmr, caplog):
     discover()
 
     summaries = [json.loads(record.message) for record in caplog.records if record.message.startswith('{')]
-    assert summaries == [{'collection_id': COLLECTION_ID, 'granules_discovered': 2,
+    assert summaries == [{'collection_id': COLLECTION_ID, 'cmr_environment': 'OPS', 'collection_concept_id': COLLECTION_CONCEPT_ID,
+                          'search_field': 'revision_date', 'granules_discovered': 2,
                           'window': {'start': '2026-12-04T08:13:00Z', 'end': '2026-12-05T08:13:00Z', 'clamped': False}}]
+
+
+# Temporal backfills
+
+NOVEMBER_1_TO_8 = {'start': '2026-11-01T00:00:00Z', 'end': '2026-11-08T00:00:00Z'}
+
+
+def test_temporal_backfill(aws, cmr):
+    """A manual run can search by data date. It has no created_at floor, does not move the checkpoint unless asked,
+    and names executions by revision like revision date searches"""
+    result = discover(collection={**OSCAR, 'search_field': 'temporal'}, scheduled_time=None, window=NOVEMBER_1_TO_8)
+
+    _, params, _ = cmr.granule_calls[0]
+    assert params == {'collection_concept_id': COLLECTION_CONCEPT_ID, 'temporal[]': '2026-11-01T00:00:00Z,2026-11-08T00:00:00Z',
+                      'page_size': 2000}
+    assert result['commit_checkpoint'] is False
+    assert result['window'] == {**NOVEMBER_1_TO_8, 'clamped': False}
+    manifest = json.loads(aws.get_object(Bucket=MANIFEST_BUCKET, Key=result['manifest']['key'])['Body'].read())
+    assert [entry['name'] for entry in manifest] == ['sched-G1-POCLOUD-r1', 'sched-G2-POCLOUD-r3']
+
+
+def test_temporal_backfill_leaves_checkpoint(aws, cmr):
+    """Committing a temporal backfill only releases the lease, whatever the data dates of its window"""
+    put_state(checkpoint='2026-12-04T08:13:00Z')
+    result = discover(collection={**OSCAR, 'search_field': 'temporal'},
+                      window={'start': '2026-12-01T00:00:00Z', 'end': '2026-12-31T00:00:00Z'})
+
+    assert commit(window_end=result['window']['end'], commit_checkpoint=result['commit_checkpoint']) == {'checkpoint_moved': False}
+    assert state_item()['checkpoint'] == '2026-12-04T08:13:00Z'
+    assert 'lease_owner' not in state_item()
+
+
+@pytest.mark.parametrize('request_fields, message', [
+    ({}, 'needs an explicit window'),
+    ({'window': NOVEMBER_1_TO_8, 'commit_checkpoint': True}, 'can not move the checkpoint')
+])
+def test_temporal_rejected(aws, cmr, request_fields, message):
+    """A temporal search needs an explicit window and can not move the checkpoint; it is rejected before taking the
+    lease"""
+    with pytest.raises(ValueError, match=message):
+        discover(collection={**OSCAR, 'search_field': 'temporal'}, **request_fields)
+
+    assert state_item() is None
+    assert not cmr.calls
 
 
 # Lease
