@@ -125,9 +125,14 @@ def aws(monkeypatch):
 
 @pytest.fixture
 def cmr(monkeypatch):
-    """Replace the CMR session with a fake"""
+    """Replace the CMR session with a fake, recording the CMR environment of each session in ``environments``"""
     fake = FakeCmr()
-    monkeypatch.setattr(scheduled_discovery, 'open_cmr_session', lambda cmr_env: fake)
+    fake.environments = []
+
+    def open_session(cmr_env):
+        fake.environments.append(cmr_env)
+        return fake
+    monkeypatch.setattr(scheduled_discovery, 'open_cmr_session', open_session)
     return fake
 
 
@@ -187,9 +192,11 @@ def test_settings_defaults():
 
 
 @pytest.mark.parametrize('settings, message', [({**OSCAR, 'search_field': 'updated_at'}, 'search_field must be one of'),
-                                               ({'version': '2.0'}, 'short_name')])
+                                               ({'version': '2.0'}, 'short_name'),
+                                               ({**OSCAR, 'cmr_environment': 'SIT'}, 'cmr_environment must be one of')])
 def test_settings_rejected(settings, message):
-    """Only revision_date, created_at and temporal searches are supported, and a short name is required"""
+    """Only revision_date, created_at and temporal searches and the UAT and OPS CMR environments are supported, and a
+    short name is required"""
     with pytest.raises(ValueError, match=message):
         resolve_settings(settings)
 
@@ -362,6 +369,29 @@ def test_collection_lookup_requires_one_match(aws, cmr, count):
     with pytest.raises(CollectionNotFound, match=f'found {count}'):
         discover()
     assert 'lease_owner' not in state_item()
+
+
+def test_stack_cmr_environment_by_default(aws, cmr):
+    """Without a cmr_environment setting the collection is discovered in the stack's CMR environment"""
+    result = discover()
+
+    assert cmr.environments == ['OPS']
+    manifest = json.loads(aws.get_object(Bucket=MANIFEST_BUCKET, Key=result['manifest']['key'])['Body'].read())
+    assert {entry['input']['meta']['cmr']['cmrEnvironment'] for entry in manifest} == {'OPS'}
+
+
+def test_collection_cmr_environment(aws, cmr, caplog):
+    """A collection's cmr_environment replaces the stack's for the search and for the browse image workflow, which
+    uses the message's CMR environment for CMR and Harmony"""
+    caplog.set_level('INFO', logger='scheduled_discovery')
+
+    result = discover(collection={**OSCAR, 'cmr_environment': 'uat'})
+
+    assert cmr.environments == ['UAT']
+    assert {url.split('/search/')[0] for url, _, _ in cmr.calls} == {'https://cmr.uat.earthdata.nasa.gov'}
+    manifest = json.loads(aws.get_object(Bucket=MANIFEST_BUCKET, Key=result['manifest']['key'])['Body'].read())
+    assert manifest[0]['input'] == build_workflow_input(granule(1), SHORT_NAME, '2.0', 'UAT', STACK)
+    assert '"cmr_environment": "UAT"' in caplog.text
 
 
 def test_cmr_session_sends_token(monkeypatch):

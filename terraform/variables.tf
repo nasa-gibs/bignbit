@@ -204,6 +204,7 @@ variable "scheduled_discovery_collections" {
     version                  = string
     provider                 = string
     collection_concept_id    = optional(string)
+    cmr_environment          = optional(string)
     schedule_expression      = optional(string, "rate(1 day)")
     schedule_timezone        = optional(string, "UTC")
     enabled                  = optional(bool, true)
@@ -227,6 +228,11 @@ variable "scheduled_discovery_collections" {
   validation {
     condition     = alltrue([for collection in values(var.scheduled_discovery_collections) : contains(["revision_date", "created_at"], collection.search_field)])
     error_message = "scheduled_discovery_collections search_field must be revision_date or created_at. temporal is only for manual backfills."
+  }
+
+  validation {
+    condition     = alltrue([for collection in values(var.scheduled_discovery_collections) : collection.cmr_environment == null || contains(["UAT", "OPS"], upper(coalesce(collection.cmr_environment, "UAT")))])
+    error_message = "scheduled_discovery_collections cmr_environment must be UAT or OPS, or left out to use the stack's cmr_environment."
   }
 
   validation {

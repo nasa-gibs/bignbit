@@ -30,6 +30,7 @@ TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
 # Searching by temporal (the granule's data dates) is only allowed for manual runs with an explicit window
 TEMPORAL = 'temporal'
 SEARCH_FIELDS = ('revision_date', 'created_at', TEMPORAL)
+CMR_ENVIRONMENTS = ('UAT', 'OPS')
 DEFAULT_SETTINGS = {
     'search_field': 'revision_date',
     'created_within_days': 30,
@@ -110,7 +111,8 @@ def resolve_settings(collection: dict) -> dict:
     Raises
     ------
     ValueError
-      If the short name is missing or the search field is not revision_date, created_at or temporal
+      If the short name is missing, the search field is not revision_date, created_at or temporal, or the CMR
+      environment is not UAT or OPS
     """
     settings = dict(DEFAULT_SETTINGS)
     settings.update({key: value for key, value in collection.items() if value is not None})
@@ -119,6 +121,10 @@ def resolve_settings(collection: dict) -> dict:
         raise ValueError('The collection settings must include short_name')
     if settings['search_field'] not in SEARCH_FIELDS:
         raise ValueError(f"search_field must be one of {', '.join(SEARCH_FIELDS)}, not {settings['search_field']!r}")
+    if 'cmr_environment' in settings:
+        settings['cmr_environment'] = str(settings['cmr_environment']).upper()
+        if settings['cmr_environment'] not in CMR_ENVIRONMENTS:
+            raise ValueError(f"cmr_environment must be one of {', '.join(CMR_ENVIRONMENTS)}, not {settings['cmr_environment']!r}")
     return settings
 
 
@@ -474,7 +480,8 @@ def discover_handler(event, _context):
       ``execution_arn`` of the discovery execution and the ``request`` it was started with: ``collection_id`` and
       ``collection`` settings, plus optionally ``scheduled_time`` (sent by the schedule), and ``window``,
       ``commit_checkpoint`` and ``rerun_tag`` for manual runs. Manual runs may also set the collection's
-      ``search_field`` to ``temporal`` to search by data date.
+      ``search_field`` to ``temporal`` to search by data date. A collection's ``cmr_environment`` replaces the
+      stack's CMR_ENVIRONMENT.
 
     Returns
     -------
@@ -489,7 +496,8 @@ def discover_handler(event, _context):
     settings = resolve_settings(request['collection'])
     commit_checkpoint = resolve_commit_checkpoint(request, settings['search_field'])
     now = parse_time(request['scheduled_time']) if request.get('scheduled_time') else datetime.now(timezone.utc)
-    cmr_env = os.environ['CMR_ENVIRONMENT'].upper()
+    # The collection's own CMR environment, or the stack's. The browse image workflow uses it for CMR and Harmony.
+    cmr_env = settings.get('cmr_environment') or os.environ['CMR_ENVIRONMENT'].upper()
 
     result = {
         'skipped': True,

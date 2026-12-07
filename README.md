@@ -298,7 +298,7 @@ which:
 A browse image workflow that fails does not cause the checkpoint to stop being updated, but it should be retried manually
 with redrive (see [Operations](#operations)). In the long term, this system will be replaced with an operator dashboard.
 If discovery itself fails (CMR errors, too many granules, an unsupported collection, a configured concept id that is not in
-the stack's CMR environment), the lease is released and the checkpoint
+the collection's CMR environment), the lease is released and the checkpoint
 stays where it was so that the next run searches the same period again, and the `<prefix>-bignbit-scheduled-discovery-failed`
 alarm fires.
 
@@ -311,11 +311,12 @@ In other words, OPERA DSWx-HLS and similar collections are not supported with th
 > Only enable scheduled discovery in a stack whose Cumulus deployment does not queue granules to bignbit.
 > This is not enforced by the module.
 
-Discovery searches the stack's CMR environment (the `cmr_environment` module input, UAT or OPS), and the browse image
-workflow then uses that environment for CMR and Harmony. A collection can only be discovered in a stack whose CMR
-environment has its current granules. For example, current OSCAR NRT granules are only in CMR OPS, so it needs a stack
-with `cmr_environment = "OPS"`. Such a stack uses Harmony production, and its Earthdata Login credentials (`edl_user_ssm` and
-`edl_pass_ssm`) must be valid in OPS.
+Each collection is discovered in its own `cmr_environment` setting (UAT or OPS), or the stack's `cmr_environment`
+module input when the setting is left out. The browse image workflow then uses that environment for CMR and Harmony for
+the collection's granules. Set it to the environment that has the collection's current granules: for example, current
+OSCAR NRT granules are only in CMR OPS, so a UAT stack discovers OSCAR NRT with `cmr_environment = "OPS"`. Its granules
+are then imaged with Harmony production, and the stack's Earthdata Login credentials (`edl_user_ssm` and `edl_pass_ssm`)
+must be valid in OPS.
 
 To enable it, set the following module inputs (see the [example deployment](examples/cumulus-tf/browse_image_workflow.tf)):
 
@@ -333,7 +334,8 @@ Each collection accepts the following settings:
 | short_name               | _required_      | Collection short name. The dataset configuration `<short_name>.cfg` must exist in the config bucket.                                                                                                          |
 | version                  | _required_      | Collection version                                                                                                                                                                                            |
 | provider                 | _required_      | CMR provider                                                                                                                                                                                                  |
-| collection_concept_id    | _looked up_     | Collection concept id. Concept ids differ between CMR UAT and OPS: the id must exist in the stack's CMR environment and belong to `short_name` and `version`, or the run fails. When not set it is looked up in CMR by short name, version and provider, which must match exactly one collection. |
+| collection_concept_id    | _looked up_     | Collection concept id. Concept ids differ between CMR UAT and OPS: the id must exist in the collection's CMR environment and belong to `short_name` and `version`, or the run fails. When not set it is looked up in CMR by short name, version and provider, which must match exactly one collection. |
+| cmr_environment          | _the stack's_   | CMR environment to discover the collection in, `UAT` or `OPS`. The browse image workflow uses it for CMR and Harmony for the collection's granules. Defaults to the module's `cmr_environment`.                    |
 | schedule_expression      | `rate(1 day)`   | EventBridge Scheduler [schedule expression](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html), `rate(...)` or `cron(...)`                                                           |
 | schedule_timezone        | `UTC`           | Time zone of the schedule expression                                                                                                                                                                          |
 | enabled                  | `true`          | `false` pauses the schedule                                                                                                                                                                                   |
@@ -355,7 +357,8 @@ scheduled_discovery_collections = {
     short_name            = "OSCAR_L4_OC_NRT_V2.0"
     version               = "2.0"
     provider              = "POCLOUD"
-    collection_concept_id = "C2102958977-POCLOUD" # CMR OPS
+    collection_concept_id = "C2102958977-POCLOUD"
+    cmr_environment       = "OPS"
     schedule_expression   = "cron(23 8 * * ? *)"
     max_granules_per_run  = 100
     max_concurrency       = 5
@@ -390,8 +393,9 @@ scheduled_discovery_collections = {
 ## Backfills
 
 To image granules that scheduled runs did not, start the discovery state machine yourself with an explicit `window`.
-A manual run does not read the collection's settings from Terraform: pass them in `collection`, including
-`collection_concept_id` if the collection has one (settings left out get their defaults). A manual run takes the
+A manual run does not read the collection's settings from Terraform: pass them in `collection`, including its
+`cmr_environment` and `collection_concept_id` if it has them (settings left out get their defaults, so without
+`cmr_environment` the run searches the stack's CMR environment). A manual run takes the
 collection's lease, so it is skipped while a scheduled run is in progress, and the other way round.
 
 The window is matched against the `search_field` given in `collection`:
@@ -413,8 +417,8 @@ aws stepfunctions start-execution \
   --input '{
     "collection_id": "oscar-nrt",
     "collection": {"short_name": "OSCAR_L4_OC_NRT_V2.0", "version": "2.0", "provider": "POCLOUD",
-                   "collection_concept_id": "C2102958977-POCLOUD", "search_field": "temporal",
-                   "max_granules_per_run": 500},
+                   "collection_concept_id": "C2102958977-POCLOUD", "cmr_environment": "OPS",
+                   "search_field": "temporal", "max_granules_per_run": 500},
     "window": {"start": "2026-11-01T00:00:00Z", "end": "2026-11-08T00:00:00Z"}
   }'
 ```
