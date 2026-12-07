@@ -226,7 +226,7 @@ variable "scheduled_discovery_collections" {
 
   validation {
     condition     = alltrue([for collection in values(var.scheduled_discovery_collections) : contains(["revision_date", "created_at"], collection.search_field)])
-    error_message = "scheduled_discovery_collections search_field must be revision_date or created_at."
+    error_message = "scheduled_discovery_collections search_field must be revision_date or created_at. temporal is only for manual backfills."
   }
 
   validation {

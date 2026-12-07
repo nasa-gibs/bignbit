@@ -297,7 +297,8 @@ which:
 
 A browse image workflow that fails does not cause the checkpoint to stop being updated, but it should be retried manually
 with redrive (see [Operations](#operations)). In the long term, this system will be replaced with an operator dashboard.
-If discovery itself fails (CMR errors, too many granules, an unsupported collection), the lease is released and the checkpoint
+If discovery itself fails (CMR errors, too many granules, an unsupported collection, a configured concept id that is not in
+the stack's CMR environment), the lease is released and the checkpoint
 stays where it was so that the next run searches the same period again, and the `<prefix>-bignbit-scheduled-discovery-failed`
 alarm fires.
 
@@ -309,6 +310,12 @@ In other words, OPERA DSWx-HLS and similar collections are not supported with th
 > If a Cumulus post-ingest workflow also sends granules to the browse image workflow, they are imaged twice.
 > Only enable scheduled discovery in a stack whose Cumulus deployment does not queue granules to bignbit.
 > This is not enforced by the module.
+
+Discovery searches the stack's CMR environment (the `cmr_environment` module input, UAT or OPS), and the browse image
+workflow then uses that environment for CMR and Harmony. A collection can only be discovered in a stack whose CMR
+environment has its current granules. For example, current OSCAR NRT granules are only in CMR OPS, so it needs a stack
+with `cmr_environment = "OPS"`. Such a stack uses Harmony production, and its Earthdata Login credentials (`edl_user_ssm` and
+`edl_pass_ssm`) must be valid in OPS.
 
 To enable it, set the following module inputs (see the [example deployment](examples/cumulus-tf/browse_image_workflow.tf)):
 
@@ -326,16 +333,16 @@ Each collection accepts the following settings:
 | short_name               | _required_      | Collection short name. The dataset configuration `<short_name>.cfg` must exist in the config bucket.                                                                                                          |
 | version                  | _required_      | Collection version                                                                                                                                                                                            |
 | provider                 | _required_      | CMR provider                                                                                                                                                                                                  |
-| collection_concept_id    | _looked up_     | Collection concept id. When not set it is looked up in CMR by short name, version and provider, which must match exactly one collection.                                                                      |
+| collection_concept_id    | _looked up_     | Collection concept id. Concept ids differ between CMR UAT and OPS: the id must exist in the stack's CMR environment and belong to `short_name` and `version`, or the run fails. When not set it is looked up in CMR by short name, version and provider, which must match exactly one collection. |
 | schedule_expression      | `rate(1 day)`   | EventBridge Scheduler [schedule expression](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html), `rate(...)` or `cron(...)`                                                           |
 | schedule_timezone        | `UTC`           | Time zone of the schedule expression                                                                                                                                                                          |
 | enabled                  | `true`          | `false` pauses the schedule                                                                                                                                                                                   |
-| search_field             | `revision_date` | `revision_date` images every new revision of a granule, so each re-ingest is imaged again (for example MUR moving from NRT to final values). `created_at` images each granule once, when it is first created. |
+| search_field             | `revision_date` | `revision_date` images every new revision of a granule, so each re-ingest is imaged again (for example MUR moving from NRT to final values). `created_at` images each granule once, when it is first created. A third value, `temporal`, is only for [backfills](#backfills). |
 | created_within_days      | `30`            | With `revision_date`, granules that CMR first created more than this many days before the run are ignored, so that a bulk metadata update of the archive is not re-imaged. At least 1.                        |
 | initial_lookback_minutes | `1440`          | Length of a collection's first window                                                                                                                                                                         |
 | overlap_minutes          | `60`            | Each window starts this long before the checkpoint                                                                                                                                                            |
 | settle_minutes           | `10`            | Each window ends this long before the run's scheduled time, to give CMR time to index recent changes                                                                                                          |
-| max_catchup_hours        | `72`            | Longest window. After a longer outage the window is clamped and a warning logged; anything revised before it needs a [backfill](#operations).                                                                 |
+| max_catchup_hours        | `72`            | Longest window. After a longer outage the window is clamped and a warning logged; anything revised before it needs a [backfill](#backfills).                                                                 |
 | max_granules_per_run     | `2000`          | A run that finds more granules than this fails without starting any workflow, and the checkpoint does not move. Raise it, or backfill in smaller windows.                                                     |
 | max_concurrency          | `10`            | Most browse image workflows run at the same time for the collection, 1 to 1000                                                                                                                                |
 
@@ -362,24 +369,7 @@ scheduled_discovery_collections = {
   next run catches up, up to `max_catchup_hours`. It is recommended to pause collections after testing in the GITC Sandbox.
 - **Turning `scheduled_discovery_enabled` off destroys the state table** and with it every collection's checkpoint.
   When it is turned back on, each collection starts over with an `initial_lookback_minutes` window.
-- **Backfill** a period by starting the discovery state machine yourself from the CLI with an explicit `window` and
-  `"commit_checkpoint": false`, so that the checkpoint of the scheduled runs is left alone. A manual run does not read
-  the collection's settings from Terraform: pass them in `collection` (settings left out get their defaults). With
-  `revision_date`, `created_within_days` still applies, so raise it if the granules you need were created earlier.
-  A backfill takes the collection's lease, so it is skipped while a scheduled run is in progress, and the other way
-  round.
-
-  ```bash
-  aws stepfunctions start-execution \
-    --state-machine-arn arn:aws:states:<region>:<account id>:stateMachine:<prefix>-bignbit-ScheduledDiscovery \
-    --input '{
-      "collection_id": "oscar-nrt",
-      "collection": {"short_name": "OSCAR_L4_OC_NRT_V2.0", "version": "2.0", "provider": "POCLOUD",
-                     "max_granules_per_run": 500, "created_within_days": 90},
-      "window": {"start": "2026-11-01T00:00:00Z", "end": "2026-11-08T00:00:00Z"},
-      "commit_checkpoint": false
-    }'
-  ```
+- **Backfill** granules that scheduled runs did not image; see [Backfills](#backfills).
 - **Reprocess** granules that were already imaged by adding a `rerun_tag` (for example `"rerun_tag": "cmap2"`) to a
   manual run. Execution names end with the tag, so revisions that already have an execution are started again.
   Without a tag, a revision whose execution name was used in the last 90 days is not started again.
@@ -391,11 +381,53 @@ scheduled_discovery_collections = {
     --query "executions[?starts_with(name, 'sched-')].executionArn" --output text \
     | xargs -n 1 aws stepfunctions redrive-execution --execution-arn
   ```
-- **Monitoring**: the `discover_granules` Lambda logs one JSON line per run with `collection_id`,
-  `granules_discovered` and the `window`. The `<prefix>-bignbit-scheduled-discovery-failed` alarm fires when a discovery
+- **Monitoring**: the `discover_granules` Lambda logs one JSON line per run with `collection_id`, `cmr_environment`,
+  `collection_concept_id`, `search_field`, `granules_discovered` and the `window`. The `<prefix>-bignbit-scheduled-discovery-failed` alarm fires when a discovery
   execution fails, and `<prefix>-bignbit-scheduled-discovery-dlq` when EventBridge Scheduler could not start one
   within an hour; the undelivered event is kept in the dead letter queue for 14 days.
 - Manifests and Map Run results stay in the audit bucket under `bignbit-scheduled-discovery/` and do not age out.
+
+## Backfills
+
+To image granules that scheduled runs did not, start the discovery state machine yourself with an explicit `window`.
+A manual run does not read the collection's settings from Terraform: pass them in `collection`, including
+`collection_concept_id` if the collection has one (settings left out get their defaults). A manual run takes the
+collection's lease, so it is skipped while a scheduled run is in progress, and the other way round.
+
+The window is matched against the `search_field` given in `collection`:
+
+| search_field              | The window selects granules whose                                                   | Use it to                                                                                  |
+|---------------------------|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| `temporal`                | data dates overlap the window, which is what Earthdata Search shows                 | image particular days of data                                                              |
+| `revision_date` (default) | latest revision in CMR falls in the window                                          | catch up on a period the scheduled runs missed, such as an outage longer than `max_catchup_hours` |
+| `created_at`              | first version was created in CMR within the window                                  | catch up for a collection scheduled with `created_at`                                      |
+
+To image particular days, use `temporal`. A revision date window does not select data dates, and CMR only matches a
+granule's latest revision: OSCAR NRT's granules for November 1 to 8, 2026 were last revised on November 12, so a
+`revision_date` window of November 1 to 8 finds none of them. Creation dates trail data dates too, by about two days
+for OSCAR NRT.
+
+```bash
+aws stepfunctions start-execution \
+  --state-machine-arn arn:aws:states:<region>:<account id>:stateMachine:<prefix>-bignbit-ScheduledDiscovery \
+  --input '{
+    "collection_id": "oscar-nrt",
+    "collection": {"short_name": "OSCAR_L4_OC_NRT_V2.0", "version": "2.0", "provider": "POCLOUD",
+                   "collection_concept_id": "C2102958977-POCLOUD", "search_field": "temporal",
+                   "max_granules_per_run": 500},
+    "window": {"start": "2026-11-01T00:00:00Z", "end": "2026-11-08T00:00:00Z"}
+  }'
+```
+
+- `temporal` is only accepted for manual runs: it needs a `window`, and the run never moves the checkpoint. Leave
+  `commit_checkpoint` out or set it to `false`. `created_within_days` does not apply.
+- With `revision_date` or `created_at`, set `"commit_checkpoint": false` so that the checkpoint of the scheduled runs is
+  left alone. With `revision_date`, `created_within_days` still applies, so raise it if the granules you need were
+  created earlier.
+- `temporal` and `revision_date` runs name executions after the granule's revision, as scheduled runs do, so a revision
+  that was already imaged is not started again. Add a `rerun_tag` to image it again.
+- A run that finds more than `max_granules_per_run` granules fails without starting any workflow. Raise it, or split
+  the window.
 
 # GIBS Integration
 
