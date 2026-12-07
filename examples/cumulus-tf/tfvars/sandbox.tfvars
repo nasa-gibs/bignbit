@@ -1,6 +1,8 @@
 # stage: dev, sandbox, sit, uat, prod
 bignbit_stage = "sandbox"
-bignbit_cmr_environment = "UAT"
+# Temporarily OPS to test scheduled discovery of OSCAR NRT, whose current granules are only in CMR OPS. Revert to UAT
+# before merging: the regression suite reads this setting to choose its test cases, and they are all UAT cases.
+bignbit_cmr_environment = "OPS"
 prefix = "gitc-sandbox"
 
 gibs_region="us-east-1"
