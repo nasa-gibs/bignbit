@@ -68,6 +68,12 @@ module "bignbit_module" {
   harmony_job_status_backoff_rate      = var.harmony_job_status_backoff_rate
   harmony_job_status_max_delay_seconds = var.harmony_job_status_max_delay_seconds
 
+  # Scheduled discovery starts the browse image workflow defined below for new or revised granules found in CMR
+  scheduled_discovery_enabled           = var.scheduled_discovery_enabled
+  scheduled_discovery_state_machine_arn = aws_sfn_state_machine.sfn_state_machine.arn
+  scheduled_discovery_collections       = var.scheduled_discovery_collections
+  scheduled_discovery_alarm_actions     = var.scheduled_discovery_alarm_actions
+
   lambda_timeouts = {
     "get_dataset_configuration" = 30
     "get_granule_umm_json" = 30
@@ -79,6 +85,8 @@ module "bignbit_module" {
     "apply_opera_hls_treatment" = 30
     "send_to_gitc" = 15
     "handle_gitc_response" = 45
+    "discover_granules" = 300
+    "commit_discovery_checkpoint" = 30
   }
 
   lambda_memory_sizes = {
@@ -92,6 +100,8 @@ module "bignbit_module" {
     "apply_opera_hls_treatment" = 512
     "send_to_gitc" = 256
     "handle_gitc_response" = 256
+    "discover_granules" = 512
+    "commit_discovery_checkpoint" = 256
   }
 }
 

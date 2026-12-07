@@ -1,7 +1,7 @@
 """
 Builds the Cumulus-style input message that starts the browse image workflow for a granule
 """
-from regression.cmr import cmr_host
+from bignbit.workflow_message import build_workflow_input
 from regression.config import Deployment
 from regression.manifest import RegressionCase
 
@@ -41,14 +41,14 @@ def build_input_message(case: RegressionCase, granule_cmr: dict, deployment: Dep
     granule_id = umm.get('GranuleUR') or case.granule_ur
     collection_name = umm.get('CollectionReference', {}).get('ShortName') or case.short_name
 
-    granule = {
-        'granuleId': granule_id,
-        'provider': provider_id,
-        'cmrLink': f'https://{cmr_host(case.cmr_env)}/search/concepts/{concept_id}.umm_json',
-        'cmrConceptId': concept_id
-    }
+    # The identifiers resolved above, with fallbacks from the test case, replace those of the CMR record. The suite
+    # keeps its own client id and leaves the collection version out of the message.
+    granule_item = {'meta': {'concept-id': concept_id, 'provider-id': provider_id}, 'umm': {'GranuleUR': granule_id}}
+    message = build_workflow_input(granule_item, collection_name, None, case.cmr_env, deployment.resource_prefix,
+                                   client_id=CMR_CLIENT_ID)
 
     if is_opera(case.short_name):
+        granule = message['payload']['granules'][0]
         browse_filename = f'{granule_id}_BROWSE.tif'
         granule['provider'] = OPERA_GRANULE_PROVIDER
         granule['dataType'] = collection_name
@@ -62,22 +62,4 @@ def build_input_message(case: RegressionCase, granule_cmr: dict, deployment: Dep
             }
         ]
 
-    return {
-        'cumulus_meta': {},
-        'meta': {
-            'buckets': {},
-            'cmr': {
-                'clientId': CMR_CLIENT_ID,
-                'cmrEnvironment': case.cmr_env,
-                'provider': provider_id
-            },
-            'collection': {
-                'name': collection_name
-            },
-            'stack': deployment.resource_prefix,
-            'provider': {}
-        },
-        'payload': {
-            'granules': [granule]
-        }
-    }
+    return message

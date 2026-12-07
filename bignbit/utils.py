@@ -13,7 +13,8 @@ from dateutil import parser
 from harmony import Environment, Client
 
 ED_USER = ED_PASS = None
-EDL_USER_TOKEN: dict[str, str] = {}
+# Cached user token for each CMR environment, since a token from one environment is not valid in the other
+EDL_USER_TOKENS: dict[str, dict] = {}
 HARMONY_CLIENT: Client | None = None
 AWS_ACCOUNT_ID: str | None = None
 
@@ -114,9 +115,9 @@ def get_cmr_user_token(edl_user: str, edl_pass: str, cmr_env: str) -> str:
     str
       The token that can be used to query CMR
     """
-    global EDL_USER_TOKEN  # pylint: disable=W0603
-    if EDL_USER_TOKEN and datetime.now() < EDL_USER_TOKEN['expiration_date']:
-        return EDL_USER_TOKEN['access_token']
+    cached_token = EDL_USER_TOKENS.get(cmr_env)
+    if cached_token and datetime.now() < cached_token['expiration_date']:
+        return cached_token['access_token']
 
     urs_get_tokens_url = f'https://{"uat." if cmr_env == "UAT" else ""}urs.earthdata.nasa.gov/api/users/tokens'
     urs_revoke_token_url = f'https://{"uat." if cmr_env == "UAT" else ""}urs.earthdata.nasa.gov/api/users/revoke_token'
@@ -156,8 +157,8 @@ def get_cmr_user_token(edl_user: str, edl_pass: str, cmr_env: str) -> str:
             new_token["expiration_date"] = datetime.strptime(new_token['expiration_date'], '%m/%d/%Y')
             valid_tokens.insert(0, new_token)
 
-    EDL_USER_TOKEN = next(iter(valid_tokens))
-    return EDL_USER_TOKEN['access_token']
+    EDL_USER_TOKENS[cmr_env] = next(iter(valid_tokens))
+    return EDL_USER_TOKENS[cmr_env]['access_token']
 
 
 def get_umm_json(granule_concept_id: str, cmr_environment: str) -> dict[str, Any]:

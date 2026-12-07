@@ -60,9 +60,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install Poetry
-        uses: abatilo/actions-poetry@v3
-        with:
-          poetry-version: ${{ env.POETRY_VERSION }}
+        # Installed with pip rather than abatilo/actions-poetry, which pulls the latest pipx. pipx >= 1.19.3
+        # refuses to create venvs under the runner's world-writable PIPX_HOME (/opt/pipx).
+        run: python -m pip install "poetry==${{ env.POETRY_VERSION }}"
       - name: Configure Poetry to install into the active environment
         # GDAL (libgdal.so) is provided by the conda/micromamba environment, so we must
         # NOT create a separate Poetry venv. Installing into the active micromamba env keeps

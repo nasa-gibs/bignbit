@@ -518,3 +518,29 @@ def test_get_harmony_client_sit_defaults_to_uat(mock_get_edl_creds, mock_client)
     result = get_harmony_client('SIT')
 
     assert result == mock_client_instance
+
+
+# ---------------------------------------------------------------------------
+# Tests for get_cmr_user_token()
+# ---------------------------------------------------------------------------
+
+@patch('bignbit.utils.requests.Session')
+def test_get_cmr_user_token_cached_per_environment(mock_session_class, monkeypatch):
+    """A token is cached for each CMR environment, so a UAT token is never sent to OPS or the other way round."""
+    import bignbit.utils
+    monkeypatch.setattr(bignbit.utils, 'EDL_USER_TOKENS', {})
+
+    session = MagicMock()
+    session.__enter__.return_value = session
+    session.request.side_effect = lambda method, url, **kwargs: MagicMock(url=url)
+
+    def get_tokens(url, timeout):
+        token = 'uat-token' if url.startswith('https://uat.urs.') else 'ops-token'
+        return MagicMock(json=MagicMock(return_value=[{'access_token': token, 'expiration_date': '1/1/2099'}]))
+    session.get.side_effect = get_tokens
+    mock_session_class.return_value = session
+
+    assert bignbit.utils.get_cmr_user_token('user', 'pass', 'UAT') == 'uat-token'
+    assert bignbit.utils.get_cmr_user_token('user', 'pass', 'OPS') == 'ops-token'
+    assert bignbit.utils.get_cmr_user_token('user', 'pass', 'UAT') == 'uat-token'
+    assert session.get.call_count == 2

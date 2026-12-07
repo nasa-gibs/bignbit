@@ -99,39 +99,43 @@ should define the bignbit module and the bignbit step function state machine. Se
 
 This module uses the following input variables:
 
-| Name                                 | Type         | Description                                                                                                                      | Default Value                                                       |
-|--------------------------------------|--------------|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| stage                                | string       | Environment used for resource tagging (dev, int, ops, etc...)                                                                    |                                                                     |
-| cmr_environment                      | string       | Environment used when querying CMR during GIBS response handling (UAT or OPS)                                                    |                                                                     |
-| prefix                               | string       | Prefix used for resource naming (project name, env name, etc...)                                                                 |                                                                     |
-| data_buckets                         | list(string) | List of buckets where data is stored. Lambdas will be given read/write access to these buckets.                                  | []                                                                  |
-| config_bucket                        | string       | Bucket where dataset configuration is stored                                                                                     |                                                                     |
-| config_dir                           | string       | Path relative to `config_bucket` where dataset configuration is stored                                                           | "big-config"                                                        |
-| bignbit_audit_bucket                 | string       | S3 bucket where messages exchanged with GITC will be saved. Typically the cumulus internal bucket                                |                                                                     |
-| bignbit_audit_path                   | string       | Path relative to `bignbit_audit_bucket` where messages exchanged with GITC will be saved.                                        | "bignbit-cnm-output"                                                |
-| bignbit_staging_bucket               | string       | S3 bucket where generated images will be saved. Leave blank to use bucket managed by this module.                                | _create new bucket named svc-${var.app_name}-${var.prefix}-staging_ |
-| bignbit_staging_bucket_region_override | bool       | Skip the check that the `aws.staging` provider is in `us-west-2`. Overriding this will break Harmony compatibility.              | false                                                               |
-| harmony_staging_path                 | string       | Path relative to `bignbit_staging_bucket` where harmony results will be saved.                                                   | "bignbit-harmony-output"                                            |
-| gibs_region                          | string       | Region where GIBS resources are deployed                                                                                         |                                                                     |
-| gibs_queue_name                      | string       | Name of the GIBS SQS queue where outgoing CNM messages will be sent                                                              |                                                                     |
-| gibs_account_id                      | string       | AWS account ID for GIBS                                                                                                          |                                                                     |
-| create_gibs_mock_queue               | bool         | Create an internal SQS FIFO queue in place of the external GIBS queue (testing only; nothing consumes or responds to it).        | false                                                               |
-| edl_user_ssm                         | string       | Name of SSM parameter containing EDL username for querying CMR                                                                   |                                                                     |
-| edl_pass_ssm                         | string       | Name of SSM parameter containing EDL password for querying CMR                                                                   |                                                                     |
-| permissions_boundary_arn             | string       | Permissions boundary ARN to apply to the roles created by this module. If not provided, no permissions boundary will be applied. |                                                                     |
-| security_group_ids                   | list(string) |                                                                                                                                  |                                                                     |
-| subnet_ids                           | list(string) |                                                                                                                                  |                                                                     |
-| app_name                             | string       |                                                                                                                                  | "bignbit"                                                           |
-| default_tags                         | map(string)  |                                                                                                                                  | {}                                                                  |
-| lambda_container_image_uri           | string       |                                                                                                                                  | ""                                                                  |
-| force_delete_ecr                     | bool         | Force delete the ECR repository and all its images on destroy. Set to true when migrating resource names to avoid manual cleanup. | false                                                               |
-| force_destroy_staging_bucket         | bool         | Force destroy the staging S3 bucket and all its contents on destroy. Set to true when migrating resource names to avoid manual cleanup. | false                                                          |
-| harmony_job_status_interval_seconds  | number       | Interval in seconds for checking Harmony job status                                                                              | 20                                                                  |
-| harmony_job_status_max_attempts      | number       | Maximum number of attempts to check Harmony job status                                                                           | 15                                                                  |
-| harmony_job_status_backoff_rate      | number       | Backoff rate for Harmony job status checks                                                                                       | 1.0                                                                 |
-| harmony_job_status_max_delay_seconds | number       | Maximum delay in seconds for Harmony job status checks                                                                           | 20                                                                  |
-| lambda_timeouts                      | map(number)  | Configurable map of lambda timeouts whose keys are the unprefixed lambda name and the value is a number of seconds between 1 and 900 inclusive                                                                            | {}                                                                   |
-| lambda_memory_sizes                  | map(number)  | Configurable map of lambda memory whose keys are the unprefixed lambda name and the value is a number of megabytes of memory sizes between  128 and 10240 inclusive                                                                           | {}                                                                   |
+| Name                                   | Type         | Description                                                                                                                                                         | Default Value                                            |
+|----------------------------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| stage                                  | string       | Environment used for resource tagging (dev, int, ops, etc...)                                                                                                       |                                                          |
+| cmr_environment                        | string       | Environment used when querying CMR during GIBS response handling (UAT or OPS)                                                                                       |                                                          |
+| prefix                                 | string       | Prefix used for resource naming (project name, env name, etc...)                                                                                                    |                                                          |
+| data_buckets                           | list(string) | List of buckets where data is stored. Lambdas will be given read/write access to these buckets.                                                                     | []                                                       |
+| config_bucket                          | string       | Bucket where dataset configuration is stored                                                                                                                        |                                                          |
+| config_dir                             | string       | Path relative to `config_bucket` where dataset configuration is stored                                                                                              | "big-config"                                             |
+| bignbit_audit_bucket                   | string       | S3 bucket where messages exchanged with GITC will be saved. Typically the cumulus internal bucket                                                                   |                                                          |
+| bignbit_audit_path                     | string       | Path relative to `bignbit_audit_bucket` where messages exchanged with GITC will be saved.                                                                           | "bignbit-cnm-output"                                     |
+| bignbit_staging_bucket                 | string       | S3 bucket where generated images will be saved. Leave blank to use bucket managed by this module.                                                                   | _new bucket named ${var.prefix}-${var.app_name}-staging_ |
+| bignbit_staging_bucket_region_override | bool         | Skip the check that the `aws.staging` provider is in `us-west-2`. Overriding this will break Harmony compatibility.                                                 | false                                                    |
+| harmony_staging_path                   | string       | Path relative to `bignbit_staging_bucket` where harmony results will be saved.                                                                                      | "bignbit-harmony-output"                                 |
+| gibs_region                            | string       | Region where GIBS resources are deployed                                                                                                                            |                                                          |
+| gibs_queue_name                        | string       | Name of the GIBS SQS queue where outgoing CNM messages will be sent                                                                                                 |                                                          |
+| gibs_account_id                        | string       | AWS account ID for GIBS                                                                                                                                             |                                                          |
+| create_gibs_mock_queue                 | bool         | Create an internal SQS FIFO queue in place of the external GIBS queue (testing only; nothing consumes or responds to it).                                           | false                                                    |
+| edl_user_ssm                           | string       | Name of SSM parameter containing EDL username for querying CMR                                                                                                      |                                                          |
+| edl_pass_ssm                           | string       | Name of SSM parameter containing EDL password for querying CMR                                                                                                      |                                                          |
+| permissions_boundary_arn               | string       | Permissions boundary ARN to apply to the roles created by this module. If not provided, no permissions boundary will be applied.                                    |                                                          |
+| security_group_ids                     | list(string) |                                                                                                                                                                     |                                                          |
+| subnet_ids                             | list(string) |                                                                                                                                                                     |                                                          |
+| app_name                               | string       |                                                                                                                                                                     | "bignbit"                                                |
+| default_tags                           | map(string)  |                                                                                                                                                                     | {}                                                       |
+| lambda_container_image_uri             | string       |                                                                                                                                                                     | ""                                                       |
+| force_delete_ecr                       | bool         | Force delete the ECR repository and all its images on destroy. Set to true when migrating resource names to avoid manual cleanup.                                   | false                                                    |
+| force_destroy_staging_bucket           | bool         | Force destroy the staging S3 bucket and all its contents on destroy. Set to true when migrating resource names to avoid manual cleanup.                             | false                                                    |
+| harmony_job_status_interval_seconds    | number       | Interval in seconds for checking Harmony job status                                                                                                                 | 20                                                       |
+| harmony_job_status_max_attempts        | number       | Maximum number of attempts to check Harmony job status                                                                                                              | 15                                                       |
+| harmony_job_status_backoff_rate        | number       | Backoff rate for Harmony job status checks                                                                                                                          | 1.0                                                      |
+| harmony_job_status_max_delay_seconds   | number       | Maximum delay in seconds for Harmony job status checks                                                                                                              | 20                                                       |
+| lambda_timeouts                        | map(number)  | Configurable map of lambda timeouts whose keys are the unprefixed lambda name and the value is a number of seconds between 1 and 900 inclusive                      | {}                                                       |
+| lambda_memory_sizes                    | map(number)  | Configurable map of lambda memory whose keys are the unprefixed lambda name and the value is a number of megabytes of memory sizes between  128 and 10240 inclusive | {}                                                       |
+| scheduled_discovery_enabled            | bool         | Search CMR on a schedule for new or revised granules and start the browse image workflow for each. See [Scheduled discovery](#scheduled-discovery).                 | false                                                    |
+| scheduled_discovery_state_machine_arn  | string       | ARN of the browse image workflow state machine that scheduled discovery starts. Required when `scheduled_discovery_enabled` is true.                                | ""                                                       |
+| scheduled_discovery_collections        | map(object)  | Collections to discover, keyed by schedule name. See [Scheduled discovery](#scheduled-discovery).                                                                   | {}                                                       |
+| scheduled_discovery_alarm_actions      | list(string) | Actions (such as SNS topic ARNs) for the scheduled discovery alarms                                                                                                 | []                                                       |
 
 ### Module Inputs Deep Dive
 
@@ -148,6 +152,8 @@ This module uses the following input variables:
       "apply_opera_hls_treatment" = 30
       "send_to_gitc" = 15
       "handle_gitc_response" = 45
+      "discover_granules" = 300
+      "commit_discovery_checkpoint" = 30
   }
   ```
 - `lambda_memory_sizes` is a configurable map variable aimed at providing more flexibility in the deployed memory size settings made to various lambdas. An example of this map with the available lambdas and their default values is provided below:
@@ -163,6 +169,8 @@ This module uses the following input variables:
       "apply_opera_hls_treatment" = 512
       "send_to_gitc" = 256
       "handle_gitc_response" = 256
+      "discover_granules" = 512
+      "commit_discovery_checkpoint" = 256
   }
   ```
 
@@ -269,6 +277,161 @@ To track Harmony jobs that return no data in CloudWatch, the following warning c
 ```
 "Harmony job {job_id} completed successfully but returned no data for variable '{variable}' and CRS '{crs}'"
 ```
+
+# Scheduled discovery
+
+Instead of being started by a Cumulus post-ingest workflow, bignbit can find granules itself. When
+`scheduled_discovery_enabled` is true, the module creates an EventBridge Scheduler schedule for each collection in
+`scheduled_discovery_collections`. Each schedule starts a discovery state machine (`<prefix>-bignbit-ScheduledDiscovery`),
+which:
+
+1. Takes the collection's lease in a DynamoDB table (`<prefix>-bignbit-scheduled-discovery`), so that only one run per
+   collection is in progress. A run that finds the previous one still running ends successfully without doing anything.
+2. Searches CMR for the collection's granules revised (or created, see `search_field`) between the end of the last
+   run's window (the checkpoint) and the run's scheduled time.
+3. Writes a manifest to `s3://<bignbit_audit_bucket>/bignbit-scheduled-discovery/<collection>/<execution name>/manifest.json`
+   and starts the browse image workflow once per granule revision with a Distributed Map, at most `max_concurrency` at
+   a time. Executions are named `sched-<granule concept id>-r<revision id>`, so a revision that was already imaged is
+   not started again. Map Run results are written under `bignbit-scheduled-discovery/map-results/`.
+4. Moves the checkpoint to the end of the window and releases the lease.
+
+A browse image workflow that fails does not cause the checkpoint to stop being updated, but it should be retried manually
+with redrive (see [Operations](#operations)). In the long term, this system will be replaced with an operator dashboard.
+If discovery itself fails (CMR errors, too many granules, an unsupported collection, a configured concept id that is not in
+the collection's CMR environment), the lease is released and the checkpoint
+stays where it was so that the next run searches the same period again, and the `<prefix>-bignbit-scheduled-discovery-failed`
+alarm fires.
+
+Scheduled discorvery only works on collections that get processed by Harmony (`sendToHarmony` is `true` in the [dataset configuration](#configuring-a-collection)).
+In other words, OPERA DSWx-HLS and similar collections are not supported with this type of deployment.
+
+> [!IMPORTANT]
+> **A bignbit stack can either run in scheduled discovery mode or post-ingestion mode, but not both.**
+> If a Cumulus post-ingest workflow also sends granules to the browse image workflow, they are imaged twice.
+> Only enable scheduled discovery in a stack whose Cumulus deployment does not queue granules to bignbit.
+> This is not enforced by the module.
+
+Each collection is discovered in its own `cmr_environment` setting (UAT or OPS), or the stack's `cmr_environment`
+module input when the setting is left out. The browse image workflow then uses that environment for CMR and Harmony for
+the collection's granules. Set it to the environment that has the collection's current granules: for example, current
+OSCAR NRT granules are only in CMR OPS, so a UAT stack discovers OSCAR NRT with `cmr_environment = "OPS"`. Its granules
+are then imaged with Harmony production, and the stack's Earthdata Login credentials (`edl_user_ssm` and `edl_pass_ssm`)
+must be valid in OPS.
+
+To enable it, set the following module inputs (see the [example deployment](examples/cumulus-tf/browse_image_workflow.tf)):
+
+- `scheduled_discovery_enabled = true`
+- `scheduled_discovery_state_machine_arn`: the ARN of the browse image workflow state machine. The module does not
+  create that state machine; see [Installing this module](#installing-this-module).
+- `scheduled_discovery_collections`: the collections to discover, keyed by schedule name (1 to 64 letters, digits,
+  `_`, `.` or `-`). The key also identifies the collection's state and manifests.
+- `scheduled_discovery_alarm_actions`: where to send the alarms, for example an SNS topic ARN.
+
+Each collection accepts the following settings:
+
+| Setting                  | Default         | Description                                                                                                                                                                                                   |
+|--------------------------|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| short_name               | _required_      | Collection short name. The dataset configuration `<short_name>.cfg` must exist in the config bucket.                                                                                                          |
+| version                  | _required_      | Collection version                                                                                                                                                                                            |
+| provider                 | _required_      | CMR provider                                                                                                                                                                                                  |
+| collection_concept_id    | _looked up_     | Collection concept id. Concept ids differ between CMR UAT and OPS: the id must exist in the collection's CMR environment and belong to `short_name` and `version`, or the run fails. When not set it is looked up in CMR by short name, version and provider, which must match exactly one collection. |
+| cmr_environment          | _the stack's_   | CMR environment to discover the collection in, `UAT` or `OPS`. The browse image workflow uses it for CMR and Harmony for the collection's granules. Defaults to the module's `cmr_environment`.                    |
+| schedule_expression      | `rate(1 day)`   | EventBridge Scheduler [schedule expression](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html), `rate(...)` or `cron(...)`                                                           |
+| schedule_timezone        | `UTC`           | Time zone of the schedule expression                                                                                                                                                                          |
+| enabled                  | `true`          | `false` pauses the schedule                                                                                                                                                                                   |
+| search_field             | `revision_date` | `revision_date` images every new revision of a granule, so each re-ingest is imaged again (for example MUR moving from NRT to final values). `created_at` images each granule once, when it is first created. A third value, `temporal`, is only for [backfills](#backfills). |
+| created_within_days      | `30`            | With `revision_date`, granules that CMR first created more than this many days before the run are ignored, so that a bulk metadata update of the archive is not re-imaged. At least 1.                        |
+| initial_lookback_minutes | `1440`          | Length of a collection's first window                                                                                                                                                                         |
+| overlap_minutes          | `60`            | Each window starts this long before the checkpoint                                                                                                                                                            |
+| settle_minutes           | `10`            | Each window ends this long before the run's scheduled time, to give CMR time to index recent changes                                                                                                          |
+| max_catchup_hours        | `72`            | Longest window. After a longer outage the window is clamped and a warning logged; anything revised before it needs a [backfill](#backfills).                                                                 |
+| max_granules_per_run     | `2000`          | A run that finds more granules than this fails without starting any workflow, and the checkpoint does not move. Raise it, or backfill in smaller windows.                                                     |
+| max_concurrency          | `10`            | Most browse image workflows run at the same time for the collection, 1 to 1000                                                                                                                                |
+
+For example, OSCAR re-ingests its whole recent record every day, so a daily run can find around 30 revised granules:
+
+```hcl
+scheduled_discovery_enabled = true
+scheduled_discovery_collections = {
+  "oscar-nrt" = {
+    short_name            = "OSCAR_L4_OC_NRT_V2.0"
+    version               = "2.0"
+    provider              = "POCLOUD"
+    collection_concept_id = "C2102958977-POCLOUD"
+    cmr_environment       = "OPS"
+    schedule_expression   = "cron(23 8 * * ? *)"
+    max_granules_per_run  = 100
+    max_concurrency       = 5
+  }
+}
+```
+
+## Operations
+
+- **Pause a collection** by setting its `enabled = false`. Its checkpoint is kept, so when it is enabled again the
+  next run catches up, up to `max_catchup_hours`. It is recommended to pause collections after testing in the GITC Sandbox.
+- **Turning `scheduled_discovery_enabled` off destroys the state table** and with it every collection's checkpoint.
+  When it is turned back on, each collection starts over with an `initial_lookback_minutes` window.
+- **Backfill** granules that scheduled runs did not image; see [Backfills](#backfills).
+- **Reprocess** granules that were already imaged by adding a `rerun_tag` (for example `"rerun_tag": "cmap2"`) to a
+  manual run. Execution names end with the tag, so revisions that already have an execution are started again.
+  Without a tag, a revision whose execution name was used in the last 90 days is not started again.
+- **Retry failed browse image workflows** with Step Functions redrive, within 14 days of the failure. Executions
+  started by scheduled discovery are the browse image workflow's executions whose names start with `sched-`:
+
+  ```bash
+  aws stepfunctions list-executions --state-machine-arn <browse image workflow ARN> --status-filter FAILED \
+    --query "executions[?starts_with(name, 'sched-')].executionArn" --output text \
+    | xargs -n 1 aws stepfunctions redrive-execution --execution-arn
+  ```
+- **Monitoring**: the `discover_granules` Lambda logs one JSON line per run with `collection_id`, `cmr_environment`,
+  `collection_concept_id`, `search_field`, `granules_discovered` and the `window`. The `<prefix>-bignbit-scheduled-discovery-failed` alarm fires when a discovery
+  execution fails, and `<prefix>-bignbit-scheduled-discovery-dlq` when EventBridge Scheduler could not start one
+  within an hour; the undelivered event is kept in the dead letter queue for 14 days.
+- Manifests and Map Run results stay in the audit bucket under `bignbit-scheduled-discovery/` and do not age out.
+
+## Backfills
+
+To image granules that scheduled runs did not, start the discovery state machine yourself with an explicit `window`.
+A manual run does not read the collection's settings from Terraform: pass them in `collection`, including its
+`cmr_environment` and `collection_concept_id` if it has them (settings left out get their defaults, so without
+`cmr_environment` the run searches the stack's CMR environment). A manual run takes the
+collection's lease, so it is skipped while a scheduled run is in progress, and the other way round.
+
+The window is matched against the `search_field` given in `collection`:
+
+| search_field              | The window selects granules whose                                                   | Use it to                                                                                  |
+|---------------------------|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| `temporal`                | data dates overlap the window, which is what Earthdata Search shows                 | image particular days of data                                                              |
+| `revision_date` (default) | latest revision in CMR falls in the window                                          | catch up on a period the scheduled runs missed, such as an outage longer than `max_catchup_hours` |
+| `created_at`              | first version was created in CMR within the window                                  | catch up for a collection scheduled with `created_at`                                      |
+
+To image particular days, use `temporal`. A revision date window does not select data dates, and CMR only matches a
+granule's latest revision: OSCAR NRT's granules for November 1 to 8, 2026 were last revised on November 12, so a
+`revision_date` window of November 1 to 8 finds none of them. Creation dates trail data dates too, by about two days
+for OSCAR NRT.
+
+```bash
+aws stepfunctions start-execution \
+  --state-machine-arn arn:aws:states:<region>:<account id>:stateMachine:<prefix>-bignbit-ScheduledDiscovery \
+  --input '{
+    "collection_id": "oscar-nrt",
+    "collection": {"short_name": "OSCAR_L4_OC_NRT_V2.0", "version": "2.0", "provider": "POCLOUD",
+                   "collection_concept_id": "C2102958977-POCLOUD", "cmr_environment": "OPS",
+                   "search_field": "temporal", "max_granules_per_run": 500},
+    "window": {"start": "2026-11-01T00:00:00Z", "end": "2026-11-08T00:00:00Z"}
+  }'
+```
+
+- `temporal` is only accepted for manual runs: it needs a `window`, and the run never moves the checkpoint. Leave
+  `commit_checkpoint` out or set it to `false`. `created_within_days` does not apply.
+- With `revision_date` or `created_at`, set `"commit_checkpoint": false` so that the checkpoint of the scheduled runs is
+  left alone. With `revision_date`, `created_within_days` still applies, so raise it if the granules you need were
+  created earlier.
+- `temporal` and `revision_date` runs name executions after the granule's revision, as scheduled runs do, so a revision
+  that was already imaged is not started again. Add a `rerun_tag` to image it again.
+- A run that finds more than `max_granules_per_run` granules fails without starting any workflow. Raise it, or split
+  the window.
 
 # GIBS Integration
 
@@ -405,12 +568,12 @@ reference CNMs. It exercises a real deployment, including the Harmony requests, 
 The [Regression Tests](.github/workflows/regression-tests.yml) workflow runs every Monday at 10:00 UTC against
 SANDBOX. It can also be run manually from the Actions tab with the following inputs:
 
-| Name            | Description                                                                                                  | Default Value |
-|-----------------|--------------------------------------------------------------------------------------------------------------|---------------|
-| venue           | Venue to test: `SANDBOX`, `SIT` or `UAT`                                                                     | `SANDBOX`     |
+| Name            | Description                                                                                                 | Default Value |
+|-----------------|-------------------------------------------------------------------------------------------------------------|---------------|
+| venue           | Venue to test: `SANDBOX`, `SIT` or `UAT`                                                                    | `SANDBOX`     |
 | collections     | Space or comma separated collection short names to restrict the run to. Leave empty to run every test case. | _empty_       |
-| max_parallel    | Number of test cases to run at the same time                                                                 | `8`           |
-| publish_to_wiki | Publish the report to the repository wiki                                                                    | `true`        |
+| max_parallel    | Number of test cases to run at the same time                                                                | `8`           |
+| publish_to_wiki | Publish the report to the repository wiki                                                                   | `true`        |
 
 The run fails if any test case fails or does not match its reference. The report is available in three places:
 
