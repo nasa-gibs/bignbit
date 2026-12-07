@@ -28,6 +28,7 @@ scheduled_discovery_collections = {
     version               = "2.0"
     provider              = "POCLOUD"
     collection_concept_id = "C2102958977-POCLOUD" # OPS, leave out to search by short name
+    cmr_environment       = "OPS"                 # current OSCAR NRT granules are only in CMR OPS
     schedule_expression   = "cron(23 8 * * ? *)"
     max_granules_per_run  = 100
     max_concurrency       = 5
