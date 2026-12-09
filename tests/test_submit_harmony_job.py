@@ -5,7 +5,7 @@ import pathlib
 from unittest.mock import Mock, patch
 
 import pytest
-from harmony import Collection, Request
+from harmony import Collection, Dimension, Request
 
 from bignbit.submit_harmony_job import (
     DEFAULT_SCALE_EXTENT_POLAR,
@@ -601,6 +601,67 @@ class TestGenerateHarmonyRequest:
             collection_concept_id, granule_concept_id, variable, output_width, output_height,
             output_crs, big_config, destination_bucket_url
         )
+
+    def test_generate_harmony_request_harmony_keywords_dimensions(self):
+        """Test that dimensions given as JSON dicts in harmonyKeywords become Dimension objects"""
+        big_config = {
+            'config': {
+                'harmonyKeywords': {
+                    'dimensions': [
+                        {'name': 'lev', 'min': 10.0, 'max': 20.0},
+                        {'name': 'depth', 'max': 5},
+                    ]
+                }
+            }
+        }
+
+        result = generate_harmony_request(
+            'C1111111111-TEST', 'G1111111111-TEST', 'wind_speed', 1024, 512,
+            'EPSG:4326', big_config, 's3://test-bucket/results/wind/20230301'
+        )
+
+        assert all(isinstance(dimension, Dimension) for dimension in result.dimensions)
+        assert [(d.name, d.min, d.max) for d in result.dimensions] == [('lev', 10.0, 20.0), ('depth', None, 5)]
+        assert result.is_valid()
+
+    def test_generate_harmony_request_harmony_keywords_dimensions_invalid_range(self):
+        """Test that a dimension with min greater than max produces an invalid request"""
+        big_config = {
+            'config': {
+                'harmonyKeywords': {'dimensions': [{'name': 'lev', 'min': 20.0, 'max': 10.0}]}
+            }
+        }
+
+        result = generate_harmony_request(
+            'C1111111111-TEST', 'G1111111111-TEST', 'wind_speed', 1024, 512,
+            'EPSG:4326', big_config, 's3://test-bucket/results/wind/20230301'
+        )
+
+        assert not result.is_valid()
+        assert 'Dimension minimum value must be less than or equal to the maximum value' in result.error_messages()
+
+    def test_generate_harmony_request_harmony_keywords_dimensions_already_dimension_objects(self):
+        """Test that Dimension objects in harmonyKeywords are passed through unchanged"""
+        dimension = Dimension('lev', 10.0, 20.0)
+        big_config = {'config': {'harmonyKeywords': {'dimensions': [dimension]}}}
+
+        result = generate_harmony_request(
+            'C1111111111-TEST', 'G1111111111-TEST', 'wind_speed', 1024, 512,
+            'EPSG:4326', big_config, 's3://test-bucket/results/wind/20230301'
+        )
+
+        assert result.dimensions == [dimension]
+
+    def test_generate_harmony_request_without_dimensions(self):
+        """Test that requests without dimensions in harmonyKeywords have no dimensions"""
+        big_config = {'config': {'harmonyKeywords': {'interpolation': 'near'}}}
+
+        result = generate_harmony_request(
+            'C1111111111-TEST', 'G1111111111-TEST', 'wind_speed', 1024, 512,
+            'EPSG:4326', big_config, 's3://test-bucket/results/wind/20230301'
+        )
+
+        assert result.dimensions is None
 
     def test_generate_harmony_request_collection_object(self):
         """Test that harmony request creates proper Collection object"""

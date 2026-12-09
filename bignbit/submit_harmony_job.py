@@ -10,7 +10,7 @@ import urllib.parse
 from cumulus_logger import CumulusLogger
 from cumulus_process import Process
 
-from harmony import Collection, Request
+from harmony import Collection, Dimension, Request
 from osgeo import gdal, ogr, osr
 from bignbit import utils
 
@@ -161,6 +161,13 @@ def generate_harmony_request(collection_concept_id, granule_concept_id, variable
     if 'harmonyKeywords' in big_config['config'] and isinstance(big_config['config']['harmonyKeywords'], dict):
         # Allow harmonyKeywords to intentionally override other keywords previously set
         kwargs.update(big_config['config']['harmonyKeywords'])
+
+    # Dimensions read from a JSON config are dicts, but harmony-py expects Dimension objects
+    if kwargs.get('dimensions'):
+        kwargs['dimensions'] = [
+            Dimension(**dimension) if isinstance(dimension, dict) else dimension
+            for dimension in kwargs['dimensions']
+        ]
 
     request = Request(**kwargs)
     return request
