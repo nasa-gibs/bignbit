@@ -14,6 +14,7 @@ from moto import mock_aws
 import bignbit.utils
 from bignbit.handle_big_result import (
     _resolve_static_data_day,
+    _upload_pobit_cnm_urls,
     construct_cnm,
     create_metadata_xml,
     generate_metadata,
@@ -757,3 +758,71 @@ def test_process_harmony_results_multipart_etag_fallback(mock_boto3, mock_get_ha
     assert result[0]['checksumType'] == 'md5'
     assert result[0]['checksum'] == expected_checksum
     mock_s3_instance.get_object.assert_called_once()
+
+
+POBIT_STAGING_BUCKET = 'test-staging-bucket'
+POBIT_CNM_URLS_PATH = 'bignbit-pobit-cnm-urls'
+POBIT_EXECUTION_NAME = '0f9c2a4e-5b7d-4c1a-9e3f-2d8b6a1c4e7f'
+
+
+def _create_staging_bucket():
+    bignbit.utils.AWS_ACCOUNT_ID = None
+    s3_client = boto3.client('s3', region_name='us-west-2')
+    s3_client.create_bucket(
+        Bucket=POBIT_STAGING_BUCKET,
+        CreateBucketConfiguration={'LocationConstraint': 'us-west-2'}
+    )
+    return s3_client
+
+
+@mock_aws
+def test_upload_pobit_cnm_urls():
+    """CNM url objects are written as JSONL, in order, to {path}/{execution_name}.jsonl"""
+    s3_client = _create_staging_bucket()
+    pobit_cnm_urls = [
+        {
+            'cmr_provider': 'TESTPROV',
+            'collection_name': 'TEST_COLLECTION',
+            'cnm_bucket': 'test-audit-bucket',
+            'cnm_key': f'bignbit-cnm-output/TEST_COLLECTION_var{index}/granule.{index}.cnm.json'
+        }
+        for index in range(3)
+    ]
+
+    location = _upload_pobit_cnm_urls(pobit_cnm_urls, POBIT_STAGING_BUCKET, POBIT_CNM_URLS_PATH, POBIT_EXECUTION_NAME)
+
+    expected_key = f'{POBIT_CNM_URLS_PATH}/{POBIT_EXECUTION_NAME}.jsonl'
+    assert location == {'bucket': POBIT_STAGING_BUCKET, 'key': expected_key}
+
+    body = s3_client.get_object(Bucket=POBIT_STAGING_BUCKET, Key=expected_key)['Body'].read().decode('utf-8')
+    lines = body.splitlines()
+    assert len(lines) == len(pobit_cnm_urls)
+    assert [json.loads(line) for line in lines] == pobit_cnm_urls
+    assert body.endswith('\n')
+
+
+@mock_aws
+def test_upload_pobit_cnm_urls_empty_list():
+    """An empty list uploads an empty file, which the distributed map reads as zero items"""
+    s3_client = _create_staging_bucket()
+
+    location = _upload_pobit_cnm_urls([], POBIT_STAGING_BUCKET, POBIT_CNM_URLS_PATH, POBIT_EXECUTION_NAME)
+
+    body = s3_client.get_object(Bucket=location['bucket'], Key=location['key'])['Body'].read()
+    assert body == b''
+
+
+@pytest.mark.parametrize('bucket, path, execution_name, message', [
+    ('', POBIT_CNM_URLS_PATH, POBIT_EXECUTION_NAME, 'no bucket configured'),
+    (None, POBIT_CNM_URLS_PATH, POBIT_EXECUTION_NAME, 'no bucket configured'),
+    (POBIT_STAGING_BUCKET, '', POBIT_EXECUTION_NAME, 'no path configured'),
+    (POBIT_STAGING_BUCKET, None, POBIT_EXECUTION_NAME, 'no path configured'),
+    (POBIT_STAGING_BUCKET, POBIT_CNM_URLS_PATH, '', 'no execution name configured'),
+    (POBIT_STAGING_BUCKET, POBIT_CNM_URLS_PATH, None, 'no execution name configured'),
+])
+def test_upload_pobit_cnm_urls_missing_config(bucket, path, execution_name, message):
+    """Missing configuration raises before anything is uploaded"""
+    with patch('bignbit.handle_big_result.utils.upload_object') as mock_upload:
+        with pytest.raises(ValueError, match=message):
+            _upload_pobit_cnm_urls([{'cnm_key': 'key'}], bucket, path, execution_name)
+    mock_upload.assert_not_called()
