@@ -58,7 +58,7 @@ data "aws_iam_policy_document" "step_policy" {
       "s3:GetObject",
     ]
     resources = [
-      "arn:aws:s3:::${module.bignbit_module[0].bignbit_staging_bucket}/${module.bignbit_module[0].pobit_cnm_urls_path}/*",
+      "arn:aws:s3:::${module.bignbit_module[0].bignbit_audit_bucket}/${module.bignbit_module[0].pobit_cnm_urls_path}/*",
     ]
   }
 

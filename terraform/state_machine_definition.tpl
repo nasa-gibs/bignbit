@@ -534,7 +534,6 @@
           "task_config":{
             "bignbit_audit_bucket": "${BignbitAuditBucket}",
             "bignbit_audit_path": "${BignbitAuditPath}",
-            "bignbit_staging_bucket": "${StagingBucket}",
             "pobit_cnm_urls_path": "${PobitCnmUrlsPath}",
             "cmr_environment":"{$.meta.cmr.cmrEnvironment}",
             "cmr_provider": "{$.meta.cmr.provider}",

@@ -112,7 +112,7 @@ This module uses the following input variables:
 | bignbit_staging_bucket               | string       | S3 bucket where generated images will be saved. Leave blank to use bucket managed by this module.                                | _create new bucket named svc-${var.app_name}-${var.prefix}-staging_ |
 | bignbit_staging_bucket_region_override | bool       | Skip the check that the `aws.staging` provider is in `us-west-2`. Overriding this will break Harmony compatibility.              | false                                                               |
 | harmony_staging_path                 | string       | Path relative to `bignbit_staging_bucket` where harmony results will be saved.                                                   | "bignbit-harmony-output"                                            |
-| pobit_cnm_urls_path                  | string       | Path relative to `bignbit_staging_bucket` where the JSONL list of CNM messages to send to GITC is saved for each execution.      | "bignbit-pobit-cnm-urls"                                            |
+| pobit_cnm_urls_path                  | string       | Path relative to `bignbit_audit_bucket` where the JSONL list of CNM messages to send to GITC is saved for each execution.        | "pobit-cnm-urls"                                                    |
 | transfer_image_sets_results_path     | string       | Path relative to `bignbit_audit_bucket` where the results of the Transfer Image Sets distributed map are saved.                  | "bignbit-transfer-image-sets"                                       |
 | gibs_region                          | string       | Region where GIBS resources are deployed                                                                                         |                                                                     |
 | gibs_queue_name                      | string       | Name of the GIBS SQS queue where outgoing CNM messages will be sent                                                              |                                                                     |
@@ -198,7 +198,7 @@ This module supplies the following outputs:
 | workflow_definition              | Rendered state machine definition                                 | rendered version of state_machine_definition.tpl     |
 | bignbit_staging_bucket           | Name of bignbit staging bucket                                    | var.bignbit_staging_bucket                           |
 | harmony_staging_path             | Path to harmony requests relative to harmony staging bucket       | var.harmony_staging_path                             |
-| pobit_cnm_urls_path              | Path to the JSONL CNM lists relative to the staging bucket        | var.pobit_cnm_urls_path                              |
+| pobit_cnm_urls_path              | Path to the JSONL CNM lists relative to the audit bucket          | var.pobit_cnm_urls_path                              |
 | transfer_image_sets_results_path | Path to Transfer Image Sets results relative to the audit bucket  | var.transfer_image_sets_results_path                 |
 | bignbit_lambda_role              | Role created by the module applied to lambda functions            | aws_iam_role.bignbit_lambda_role                     |
 

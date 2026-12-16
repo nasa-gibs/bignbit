@@ -68,7 +68,7 @@ variable "harmony_staging_path" {
 
 variable "pobit_cnm_urls_path" {
   type = string
-  description = "Path relative to bignbit_staging_bucket where the JSONL list of CNM messages to send to GITC is saved for each execution."
+  description = "Path relative to bignbit_audit_bucket where the JSONL list of CNM messages to send to GITC is saved for each execution."
   default = "pobit-cnm-urls"
 }
 

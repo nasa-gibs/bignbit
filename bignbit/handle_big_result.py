@@ -88,7 +88,6 @@ class CMA(Process):
         collection_name = self.config.get('collection')
         bignbit_audit_bucket = self.config.get('bignbit_audit_bucket')
         bignbit_audit_path = self.config.get('bignbit_audit_path')
-        bignbit_staging_bucket = self.config.get('bignbit_staging_bucket')
         pobit_cnm_urls_path = self.config.get('pobit_cnm_urls_path')
         execution_name = self.config.get('execution_name')
         granule_id = self.input['granules'][0]['granuleId']
@@ -175,7 +174,7 @@ class CMA(Process):
 
         pobit_cnm_urls_location = _upload_pobit_cnm_urls(
             pobit_cnm_urls,
-            bignbit_staging_bucket,
+            bignbit_audit_bucket,
             pobit_cnm_urls_path,
             execution_name
         )
@@ -203,9 +202,10 @@ def _upload_pobit_cnm_urls(
     pobit_cnm_urls: list[dict[str, str]]
       CNM url objects, each containing cmr_provider, collection_name, cnm_bucket and cnm_key
     bucket: str
-      Staging bucket to upload the JSONL file to
+      Bucket to upload the JSONL file to. Must be in the same region as the state machine,
+      as the distributed map's ItemReader can only read from buckets in its own region
     path: str
-      Path relative to the staging bucket to upload the JSONL file to
+      Path relative to the bucket to upload the JSONL file to
     execution_name: str
       Step Function execution name, used as the file name. Stable across Lambda retries,
       so a retried invocation overwrites the same object instead of creating a new one.
