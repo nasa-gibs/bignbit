@@ -539,7 +539,7 @@
             "cmr_environment":"{$.meta.cmr.cmrEnvironment}",
             "cmr_provider": "{$.meta.cmr.provider}",
             "collection": "{$.meta.collection.name}",
-            "execution_name": "{$.cumulus_meta.execution_name}",
+            "execution_name.$": "$$.Execution.Name",
             "cumulus_message":{
               "input":"{$.payload}"
             }
