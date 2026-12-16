@@ -66,6 +66,18 @@ variable "harmony_staging_path" {
   default = "bignbit-harmony-output"
 }
 
+variable "pobit_cnm_urls_path" {
+  type = string
+  description = "Path relative to bignbit_audit_bucket where the JSONL list of CNM messages to send to GITC is saved for each execution."
+  default = "pobit-cnm-urls"
+}
+
+variable "transfer_image_sets_results_path" {
+  type = string
+  description = "Path relative to bignbit_audit_bucket where the results of the Transfer Image Sets distributed map are saved."
+  default = "bignbit-transfer-image-sets"
+}
+
 variable "gibs_region" {
   type = string
   description = "Region where GIBS resources are deployed"

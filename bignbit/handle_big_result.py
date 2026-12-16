@@ -88,6 +88,8 @@ class CMA(Process):
         collection_name = self.config.get('collection')
         bignbit_audit_bucket = self.config.get('bignbit_audit_bucket')
         bignbit_audit_path = self.config.get('bignbit_audit_path')
+        pobit_cnm_urls_path = self.config.get('pobit_cnm_urls_path')
+        execution_name = self.config.get('execution_name')
         granule_id = self.input['granules'][0]['granuleId']
 
         nrt_filename_regex = dataset_config.get('nrtFilenameRegex')
@@ -120,7 +122,7 @@ class CMA(Process):
             if not cma_file_list:
                 return {
                     'granules': self.input.get('granules', []),
-                    'pobit': [],
+                    'pobit_cnm_urls': None,
                 }
         else:
             cma_file_list = result_list
@@ -170,12 +172,73 @@ class CMA(Process):
             })
             CUMULUS_LOGGER.info(f'Finished writing CNM message for {image_set.name}')
 
+        pobit_cnm_urls_location = _upload_pobit_cnm_urls(
+            pobit_cnm_urls,
+            bignbit_audit_bucket,
+            pobit_cnm_urls_path,
+            execution_name
+        )
+
         response_payload = {
             'granules': self.input.get('granules', []),
-            'pobit': pobit_cnm_urls,
+            'pobit_cnm_urls': pobit_cnm_urls_location,
         }
 
         return response_payload
+
+
+def _upload_pobit_cnm_urls(
+        pobit_cnm_urls: list[dict[str, str]],
+        bucket: str,
+        path: str,
+        execution_name: str,
+) -> dict[str, str]:
+    """
+    Serialize the list of CNM url objects to JSONL (one JSON object per line) and upload it to S3
+    so it can be read by a distributed map state's ItemReader.
+
+    Parameters
+    ----------
+    pobit_cnm_urls: list[dict[str, str]]
+      CNM url objects, each containing cmr_provider, collection_name, cnm_bucket and cnm_key
+    bucket: str
+      Bucket to upload the JSONL file to. Must be in the same region as the state machine,
+      as the distributed map's ItemReader can only read from buckets in its own region
+    path: str
+      Path relative to the bucket to upload the JSONL file to
+    execution_name: str
+      Step Function execution name, used as the file name. Stable across Lambda retries,
+      so a retried invocation overwrites the same object instead of creating a new one.
+
+    Returns
+    -------
+    dict[str, str]
+      Location of the uploaded JSONL file as {'bucket': ..., 'key': ...}, split so the
+      distributed map's ItemReader can use the fields directly
+
+    Raises
+    ------
+    ValueError
+      If the bucket, path or execution name is not configured
+    botocore.exceptions.ClientError
+      If the upload to S3 fails
+    """
+    if not bucket:
+        raise ValueError('Cannot upload pobit CNM urls: no bucket configured')
+    if not path:
+        raise ValueError('Cannot upload pobit CNM urls: no path configured')
+    if not execution_name:
+        raise ValueError('Cannot upload pobit CNM urls: no execution name configured')
+
+    jsonl_bytes = ''.join(
+        json.dumps(cnm_url) + '\n' for cnm_url in pobit_cnm_urls
+    ).encode('utf-8')
+
+    key = f'{path}/{execution_name}.jsonl'
+
+    s3_url = utils.upload_object(jsonl_bytes, bucket, key, 'application/jsonl')
+    CUMULUS_LOGGER.info(f'Uploaded {len(pobit_cnm_urls)} pobit CNM urls to {s3_url}')
+    return {'bucket': bucket, 'key': key}
 
 
 def _resolve_static_data_day(dataset_config: dict) -> int | None:

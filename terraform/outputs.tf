@@ -83,6 +83,8 @@ output "workflow_definition" {
     BignbitAuditPath                = var.bignbit_audit_path,
     StagingBucket                   = local.staging_bucket_name,
     HarmonyStagingPath              = var.harmony_staging_path,
+    PobitCnmUrlsPath                = var.pobit_cnm_urls_path,
+    TransferImageSetsResultsPath    = var.transfer_image_sets_results_path,
     HarmonyJobStatusIntervalSeconds = var.harmony_job_status_interval_seconds,
     HarmonyJobStatusMaxAttempts     = var.harmony_job_status_max_attempts,
     HarmonyJobStatusBackoffRate     = var.harmony_job_status_backoff_rate,
@@ -96,6 +98,14 @@ output "bignbit_staging_bucket" {
 
 output "harmony_staging_path" {
   value = var.harmony_staging_path
+}
+
+output "pobit_cnm_urls_path" {
+  value = var.pobit_cnm_urls_path
+}
+
+output "transfer_image_sets_results_path" {
+  value = var.transfer_image_sets_results_path
 }
 
 output "bignbit_lambda_role" {
