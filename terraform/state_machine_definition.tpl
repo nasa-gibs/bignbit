@@ -534,9 +534,12 @@
           "task_config":{
             "bignbit_audit_bucket": "${BignbitAuditBucket}",
             "bignbit_audit_path": "${BignbitAuditPath}",
+            "bignbit_staging_bucket": "${StagingBucket}",
+            "pobit_cnm_urls_path": "${PobitCnmUrlsPath}",
             "cmr_environment":"{$.meta.cmr.cmrEnvironment}",
             "cmr_provider": "{$.meta.cmr.provider}",
             "collection": "{$.meta.collection.name}",
+            "execution_name": "{$.cumulus_meta.execution_name}",
             "cumulus_message":{
               "input":"{$.payload}"
             }
@@ -590,16 +593,53 @@
           "Next": "WorkflowFailed"
         }
       ],
-      "Next":"Transfer Image Sets"
+      "Next":"Has Image Sets"
+    },
+    "Has Image Sets": {
+      "Type": "Choice",
+      "Comment": "Handle BIG Result returns a null pobit_cnm_urls when Harmony produced no data",
+      "Choices": [
+        {
+          "Or": [
+            {
+              "Variable": "$.payload.pobit_cnm_urls",
+              "IsPresent": false
+            },
+            {
+              "Variable": "$.payload.pobit_cnm_urls",
+              "IsNull": true
+            }
+          ],
+          "Next": "WorkflowSucceeded"
+        }
+      ],
+      "Default": "Transfer Image Sets"
     },
     "Transfer Image Sets": {
       "Type": "Map",
       "InputPath": "$",
-      "ItemsPath": "$.payload.pobit",
       "MaxConcurrency": 20,
+      "ItemReader": {
+        "Resource": "arn:aws:states:::s3:getObject",
+        "ReaderConfig": {
+          "InputType": "JSONL"
+        },
+        "Parameters": {
+          "Bucket.$": "$.payload.pobit_cnm_urls.bucket",
+          "Key.$": "$.payload.pobit_cnm_urls.key"
+        }
+      },
+      "ResultWriter": {
+        "Resource": "arn:aws:states:::s3:putObject",
+        "Parameters": {
+          "Bucket": "${BignbitAuditBucket}",
+          "Prefix": "${TransferImageSetsResultsPath}"
+        }
+      },
       "ItemProcessor": {
         "ProcessorConfig": {
-          "Mode": "INLINE"
+          "Mode": "DISTRIBUTED",
+          "ExecutionType": "STANDARD"
         },
         "StartAt": "Send To GITC",
         "States": {

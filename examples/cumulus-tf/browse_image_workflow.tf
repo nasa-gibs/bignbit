@@ -1,5 +1,6 @@
 locals {
-  bignbit_appname = "bignbit"
+  bignbit_appname            = "bignbit"
+  browse_image_workflow_name = "${local.ec2_resources_name}-BrowseImageWorkflow"
 }
 
 provider "aws" {
@@ -32,9 +33,9 @@ module "bignbit_module" {
 
   count = 1
 
-  stage  = var.bignbit_stage
+  stage           = var.bignbit_stage
   cmr_environment = var.bignbit_cmr_environment
-  prefix = var.prefix
+  prefix          = var.prefix
 
   data_buckets = [aws_s3_bucket.protected.id, aws_s3_bucket.public.id, aws_s3_bucket.private.id]
 
@@ -53,8 +54,8 @@ module "bignbit_module" {
   edl_pass_ssm = var.edl_pass
 
   permissions_boundary_arn = var.permissions_boundary_arn
-  security_group_ids = []
-  subnet_ids = []
+  security_group_ids       = []
+  subnet_ids               = []
 
   app_name = local.bignbit_appname
   default_tags = merge(local.default_tags, {
@@ -70,28 +71,28 @@ module "bignbit_module" {
 
   lambda_timeouts = {
     "get_dataset_configuration" = 30
-    "get_granule_umm_json" = 30
+    "get_granule_umm_json"      = 30
     "get_collection_concept_id" = 30
-    "identify_image_file" = 30
-    "submit_harmony_job" = 60
-    "handle_big_result" = 300
-    "get_harmony_job_status" = 60
+    "identify_image_file"       = 30
+    "submit_harmony_job"        = 60
+    "handle_big_result"         = 300
+    "get_harmony_job_status"    = 60
     "apply_opera_hls_treatment" = 30
-    "send_to_gitc" = 15
-    "handle_gitc_response" = 45
+    "send_to_gitc"              = 15
+    "handle_gitc_response"      = 45
   }
 
   lambda_memory_sizes = {
     "get_dataset_configuration" = 256
-    "get_granule_umm_json" = 256
+    "get_granule_umm_json"      = 256
     "get_collection_concept_id" = 256
-    "identify_image_file" = 256
-    "submit_harmony_job" = 256
-    "handle_big_result" = 1024
-    "get_harmony_job_status" = 256
+    "identify_image_file"       = 256
+    "submit_harmony_job"        = 256
+    "handle_big_result"         = 1024
+    "get_harmony_job_status"    = 256
     "apply_opera_hls_treatment" = 512
-    "send_to_gitc" = 256
-    "handle_gitc_response" = 256
+    "send_to_gitc"              = 256
+    "handle_gitc_response"      = 256
   }
 }
 
@@ -113,7 +114,7 @@ module "browse_image_workflow" {
 
 # This example is deployable without cumulus installed for the purpose of testing the module in isolation; so it does not use terraform-aws-cumulus-workflow.zip
 resource "aws_sfn_state_machine" "sfn_state_machine" {
-  name     = "${local.ec2_resources_name}-BrowseImageWorkflow"
+  name     = local.browse_image_workflow_name
   role_arn = aws_iam_role.step.arn
 
   definition = module.bignbit_module[0].workflow_definition
