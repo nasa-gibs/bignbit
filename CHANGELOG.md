@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - [issue/193](https://github.com/nasa-gibs/bignbit/issues/193): Add a regression test suite (`regression/`) and a `Regression Tests` GitHub Actions workflow that runs it weekly or on demand against SANDBOX,and publishes the report to the repository wiki
 - GITC-9876: `submit_harmony_job` no longer submits a Harmony job when the request has a `scale_extent` (as polar EPSG:3413 and EPSG:3031 requests do) and the granule's UMM-G spatial extent lies entirely outside of it. The workflow skips the job status check for those projections, as it does for jobs that return no data. Add a `NISAR_L2_GCOV_BETA_V1` regression test case near the south pole, which should produce no EPSG:3413 image
+- GITC-9922: `submit_harmony_job` supports `dimensions` in `harmonyKeywords`. Each entry is a JSON object with a `name` and optional `min` and `max`, for example `{"name": "lev", "min": 10.0, "max": 20.0}`, and is converted to a harmony-py `Dimension`
 ### Changed
 ### Deprecated
 ### Removed
