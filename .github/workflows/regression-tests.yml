@@ -37,7 +37,7 @@ concurrency:
   group: regression-tests-${{ inputs.venue || 'SANDBOX' }}
   cancel-in-progress: false
 env:
-  POETRY_VERSION: "2.1.3"
+  POETRY_VERSION: "2.5.4"
   PYTHON_VERSION: "3.12"
   # inputs.venue is empty for scheduled runs, which default to SANDBOX
   VENUE: ${{ inputs.venue || 'SANDBOX' }}

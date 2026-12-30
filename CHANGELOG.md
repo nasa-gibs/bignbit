@@ -14,7 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 ### Fixed
 - GITC-9876: Fixed a typo with the default polar scale extent used when `scaleExtentPolar` is not configured
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Rebuild the example mock GITC Lambda zip, which was out of date with `fake_gitc.py` and did not read the response topic from the `response_topic_arn` message attribute
 ### Security
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Update Poetry to 2.5.4 in the GitHub Actions workflows to address CVE-2026-34591 and CVE-2026-41140
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Remove `pip`, which bundles a vulnerable `setuptools`, from the Lambda container image
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Update the example mock GITC Lambda from the deprecated `python3.10` runtime to `python3.12`
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Update locked Python dependencies
 
 ## [0.9.0]
 ### Added
