@@ -10,11 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [issue/193](https://github.com/nasa-gibs/bignbit/issues/193): Add a regression test suite (`regression/`) and a `Regression Tests` GitHub Actions workflow that runs it weekly or on demand against SANDBOX,and publishes the report to the repository wiki
 - GITC-9876: `submit_harmony_job` no longer submits a Harmony job when the request has a `scale_extent` (as polar EPSG:3413 and EPSG:3031 requests do) and the granule's UMM-G spatial extent lies entirely outside of it. The workflow skips the job status check for those projections, as it does for jobs that return no data. Add a `NISAR_L2_GCOV_BETA_V1` regression test case near the south pole, which should produce no EPSG:3413 image
 ### Changed
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Raise the regression suite's default execution timeout from 30 to 60 minutes, and the `Regression Tests` job timeout from 180 to 240 minutes, so that slow Harmony jobs such as `NISAR_L2_GCOV_BETA_V1` are not cut off
 ### Deprecated
 ### Removed
 ### Fixed
 - GITC-9876: Fixed a typo with the default polar scale extent used when `scaleExtentPolar` is not configured
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Rebuild the example mock GITC Lambda zip, which was out of date with `fake_gitc.py` and did not read the response topic from the `response_topic_arn` message attribute
 ### Security
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Update Poetry to 2.5.4 in the GitHub Actions workflows to address CVE-2026-34591 and CVE-2026-41140
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Remove `pip`, which bundles a vulnerable `setuptools`, from the Lambda container image
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Update the example mock GITC Lambda from the deprecated `python3.10` runtime to `python3.12`
+- [issue/233](https://github.com/nasa-gibs/bignbit/issues/233): Update locked Python dependencies
 
 ## [0.9.0]
 ### Added

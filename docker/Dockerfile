@@ -38,12 +38,15 @@ COPY ./bignbit ./bignbit
 
 COPY --chown=dockeruser poetry.lock pyproject.toml README.md ./
 RUN /home/dockeruser/.local/bin/poetry lock
+# pip is seeded into the Poetry virtualenv and copied along with the dependencies, but is not needed
+# at runtime. Remove it because it vendors packages (e.g. setuptools) that get flagged for CVEs.
 RUN mkdir -p "${FUNCTION_DIR}" && \
     /home/dockeruser/.local/bin/poetry install --only main --extras gdal --sync && \
     cp -r $(/home/dockeruser/.local/bin/poetry env list --full-path | awk '{print $1}')/lib/python*/site-packages/* ${FUNCTION_DIR} && \
     cp -r ./bignbit ${FUNCTION_DIR} && \
     touch ${FUNCTION_DIR}/bignbit/__init__.py && \
-    pip install --target ${FUNCTION_DIR} awslambdaric
+    pip install --target ${FUNCTION_DIR} awslambdaric && \
+    rm -rf ${FUNCTION_DIR}/pip ${FUNCTION_DIR}/pip-*
 
 
 FROM ghcr.io/osgeo/gdal:ubuntu-small-${GDAL_VERSION} AS runtime

@@ -28,6 +28,8 @@ RUNNING_STATUSES = ('RUNNING', 'PENDING_REDRIVE')
 EXECUTION_NAME_MAX_LENGTH = 80
 EXECUTION_NAME_PREFIX = 'reg-'
 HISTORY_MAX_EVENTS = 1000
+# Seconds to wait for an execution. Harmony can take close to 30 minutes for the largest granules (NISAR).
+DEFAULT_EXECUTION_TIMEOUT = 3600
 
 _STATE_MACHINE_ARN = re.compile(r'^arn:aws[a-z0-9-]*:states:([a-z0-9-]+):(\d{12}):stateMachine:([^:/\s]+)$')
 _UNSAFE_NAME_CHARACTERS = re.compile(r'[^A-Za-z0-9_-]')
@@ -197,7 +199,8 @@ def _pause(seconds: float, stop_event: threading.Event = None) -> bool:
 
 
 def run_execution(sfn_client, state_machine_arn: str, name: str, input_message: dict,
-                  poll_interval: float = 10, timeout: float = 1800, stop_event: threading.Event = None) -> ExecutionResult:
+                  poll_interval: float = 10, timeout: float = DEFAULT_EXECUTION_TIMEOUT,
+                  stop_event: threading.Event = None) -> ExecutionResult:
     """
     Start a state machine execution and wait for it to finish.
 

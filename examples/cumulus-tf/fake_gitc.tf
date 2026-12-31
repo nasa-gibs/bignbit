@@ -31,7 +31,7 @@ resource "aws_lambda_function" "fakeGitcProcessing" {
   source_code_hash = filebase64sha256("./bin/fake_gitc.py.zip")
   handler          = "fake_gitc.handler"
   role             = aws_iam_role.iam_execution.arn
-  runtime          = "python3.10"
+  runtime          = "python3.12"
   timeout          = 5
   memory_size      = 128
 

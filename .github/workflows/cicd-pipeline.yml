@@ -29,7 +29,7 @@ on:
           - UAT
           - SANDBOX
 env:
-  POETRY_VERSION: "2.1.3"
+  POETRY_VERSION: "2.5.4"
   PYTHON_VERSION: "3.12"
   TERRAFORM_VERSION: "1.14.0"
   REGISTRY: ghcr.io
