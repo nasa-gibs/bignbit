@@ -96,7 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument('--only', nargs='+', metavar='SHORT_NAME', help='run only these collections')
     run.add_argument('--poll-interval', type=_positive_number, default=10, metavar='SECONDS',
                      help='seconds between execution status checks (default: %(default)s)')
-    run.add_argument('--execution-timeout', type=_positive_number, default=1800, metavar='SECONDS',
+    run.add_argument('--execution-timeout', type=_positive_number, default=aws.DEFAULT_EXECUTION_TIMEOUT, metavar='SECONDS',
                      help='seconds to wait for an execution before reporting the case as TIMEOUT (default: %(default)s)')
     run.add_argument('--max-parallel', type=_positive_integer, default=runner.DEFAULT_MAX_PARALLEL, metavar='N',
                      help='number of test cases to run at the same time; 1 runs them one at a time (default: %(default)s)')

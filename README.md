@@ -429,7 +429,8 @@ poetry run python -m regression run --venue sandbox
 ```
 
 Use `--only SHORT_NAME [SHORT_NAME ...]` to restrict the run to specific collections. Test cases run 8 at a time; use
-`--max-parallel N` to change that, or `--max-parallel 1` to run them one at a time. The report is written to
+`--max-parallel N` to change that, or `--max-parallel 1` to run them one at a time. A case that has not finished after
+60 minutes is stopped and reported as `TIMEOUT`; use `--execution-timeout SECONDS` to change that. The report is written to
 `build/regression/report` unless `--report-dir` is given, and each case's input, output and CNM messages are written
 to `build/regression/workdir`.
 

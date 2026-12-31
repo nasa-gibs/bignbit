@@ -49,7 +49,8 @@ jobs:
   regression:
     name: Run regression suite
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # Leaves room for all 24 active cases, run 8 at a time, to reach the suite's 60 minute execution timeout
+    timeout-minutes: 240
     permissions:
       contents: read
     # Same environment and credentials selection as the Deploy job in cicd-pipeline.yml

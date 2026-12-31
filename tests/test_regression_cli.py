@@ -399,7 +399,7 @@ def test_run_defaults():
     assert args.reference_dir == config.REPO_ROOT / 'regression' / 'reference_data'
     assert args.workdir == config.REPO_ROOT / 'build' / 'regression' / 'workdir'
     assert args.report_dir == config.REPO_ROOT / 'build' / 'regression' / 'report'
-    assert (args.poll_interval, args.execution_timeout, args.download_browse) == (10, 1800, False)
+    assert (args.poll_interval, args.execution_timeout, args.download_browse) == (10, 3600, False)
     assert args.max_parallel == runner.DEFAULT_MAX_PARALLEL == 8
     assert cli.parse_args(['run', '--max-parallel', '3']).max_parallel == 3
     assert (args.region, args.prefix, args.workspace, args.state_machine_arn, args.aws_profile, args.only) == (None,) * 6

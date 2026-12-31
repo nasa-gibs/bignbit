@@ -42,7 +42,7 @@ class RunContext:  # pylint: disable=too-many-instance-attributes
     workdir: Path
     reference_dir: Path
     poll_interval: float = 10
-    execution_timeout: float = 1800
+    execution_timeout: float = aws.DEFAULT_EXECUTION_TIMEOUT
     download_browse: bool = False
     max_parallel: int = DEFAULT_MAX_PARALLEL
     stop_event: threading.Event = None
